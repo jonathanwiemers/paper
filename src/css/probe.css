@@ -1,0 +1,80 @@
+/* Probe: the line that reads a graph, and a small pane with the values of that moment */
+.probed {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.probe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.probe[hidden] {
+  display: none;
+}
+.probe .at {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--at) - var(--draw) / 2);
+  width: var(--draw);
+  border-radius: var(--round);
+  background: var(--ink);
+}
+.probe .dots i {
+  position: absolute;
+  left: calc(var(--at) - var(--pair) / 2);
+  width: var(--pair);
+  height: var(--pair);
+  margin-top: calc(var(--pair) / -2);
+  border: var(--mark) solid var(--ink);
+  border-radius: var(--round);
+  background: var(--part);
+}
+.tip {
+  position: absolute;
+  top: 0;
+  padding: var(--near) var(--pair);
+  border-radius: var(--inner);
+  font-size: var(--f13);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--ink);
+  background: linear-gradient(var(--ang), var(--pane1), var(--pane2));
+  box-shadow:
+    inset 0 0 0 var(--fine) var(--e2),
+    0 0 0 0.5px rgb(var(--shc) / 0.3),
+    calc(var(--sx) * 4px) calc(var(--sy) * 6px) 16px rgb(var(--shc) / calc(var(--sha) * 1.6));
+}
+.tip b {
+  font-weight: 600;
+}
+.tip dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: var(--edge);
+  margin: 0;
+}
+.tip dl div {
+  display: contents;
+}
+.tip dt {
+  display: flex;
+  align-items: center;
+  gap: var(--tuck);
+  color: var(--soft);
+}
+.tip dt[style*="--m"]::before {
+  content: "";
+  width: var(--pair);
+  height: var(--hair);
+  border-radius: var(--round);
+  background: var(--m);
+}
+.tip dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 600;
+}

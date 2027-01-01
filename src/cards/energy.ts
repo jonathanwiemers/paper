@@ -1,7 +1,9 @@
 import { beam, head } from "../kit/lines";
 import { nf } from "../kit/num";
+import { probe, type Mark } from "../kit/probe";
 import { card, needs, PaperCard } from "../ha/card";
 import { area, line, resample, scale, type Point } from "../ha/chart";
+import { timeOf } from "../ha/format";
 import { html, put, raw } from "../ha/html";
 import { num } from "../ha/types";
 
@@ -30,6 +32,9 @@ class Energy extends PaperCard<Config> {
   #past?: Partial<Record<Kind, (number | null)[]>>;
   #until = 0;
   #timer?: ReturnType<typeof setInterval>;
+  /** What the graph shows, so the line across it reads the same numbers. */
+  #drawn?: { lines: [Kind, (number | null)[]][]; x(i: number): number; y(v: number): number };
+  #probe?: ReturnType<typeof probe>;
   #size = new ResizeObserver(() => this.#plot());
 
   static getStubConfig() {
@@ -59,6 +64,34 @@ class Energy extends PaperCard<Config> {
     );
     this.#size.disconnect();
     this.#size.observe(this.$(".plot"));
+    this.#drawn = undefined;
+    this.#probe?.stop();
+    this.#probe = probe(this.$(".plot"), this.say("energyLabel"), {
+      count: () => (this.#drawn ? STEPS : 0),
+      mark: (i) => this.#mark(i),
+    });
+  }
+  #mark(i: number): Mark | null {
+    const d = this.#drawn;
+    if (!d) return null;
+    const at = new Date(this.#until - (1 - i / (STEPS - 1)) * HOURS * 36e5);
+    return {
+      x: d.x(i),
+      title: i == STEPS - 1 ? this.say("now") : timeOf(at, this.hass),
+      rows: d.lines.map(([k, l]) => {
+        const v = l[i] ?? null;
+        const still = v == null || Math.abs(v) < 0.05;
+        return {
+          name:
+            k == "battery"
+              ? this.say(still ? "idle" : v > 0 ? "charging" : "discharging")
+              : this.say(k == "home" ? "house" : k),
+          value: v == null ? "–" : `${nf(Math.abs(v), 1, this.locale)}\u00a0kW`,
+          color: COLOR[k],
+          y: v == null ? undefined : d.y(v),
+        };
+      }),
+    };
   }
   protected start() {
     clearInterval(this.#timer);
@@ -68,6 +101,7 @@ class Energy extends PaperCard<Config> {
   }
   protected stop() {
     clearInterval(this.#timer);
+    this.#probe?.stop();
     this.#size.disconnect();
   }
   /** Power in kW, positive when the battery charges and when the grid delivers. */
@@ -212,6 +246,8 @@ class Energy extends PaperCard<Config> {
     const battery = get("battery");
     const all = [solar, home, battery].flatMap((l) => l ?? []).filter((v): v is number => v != null);
     if (!all.length) {
+      this.#drawn = undefined;
+      this.#probe?.draw();
       put(svg, raw(`<text class="ax" x="${w / 2}" y="${H / 2}" text-anchor="middle">${this.say("noHistory")}</text>`));
       return;
     }
@@ -221,6 +257,17 @@ class Energy extends PaperCard<Config> {
     const top = 20;
     const y = (v: number) => top + ((s.max - v) / (s.max - s.min)) * (b - top);
     const x = (i: number) => (i / (STEPS - 1)) * w;
+    this.#drawn = {
+      lines: (
+        [
+          ["solar", solar],
+          ["home", home],
+          ["battery", battery],
+        ] as const
+      ).flatMap(([k, l]) => (l ? [[k, l]] : [])),
+      x,
+      y,
+    };
     const end = this.#until;
     const ticks: string[] = [];
     const t = new Date(end);
@@ -255,6 +302,7 @@ class Energy extends PaperCard<Config> {
           )}${hill(solar, "gs")}${hill(home, "gh")}${battery ? `<path d="${line(battery, x, y)}" fill="none" stroke="var(--store)" stroke-width="2"/>` : ""}${[solar, home, battery].map(dot).join("")}${ticks.join("")}<text x="${w}" y="${H - 5}" text-anchor="end">${this.say("now")}</text>`,
       ),
     );
+    this.#probe?.draw();
   }
 }
 card("paper-energy-card", "energy", "Power now, the energy of today and the last 12 hours", Energy);

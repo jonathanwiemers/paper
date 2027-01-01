@@ -449,3 +449,42 @@ test("a brightness that is set by a tile counts as an answer", async ({ page }) 
   await page.clock.runFor(11_000);
   await expect(page.locator("#alone .v")).toHaveText("On");
 });
+
+test("the line across the energy graph shows the values of that moment, for mouse, finger and keys", async ({
+  page,
+}) => {
+  await open(page);
+  const plot = page.locator("paper-energy-card .plot");
+  const tip = plot.locator(".tip");
+  await expect(plot).toHaveAttribute("aria-busy", "false");
+  await expect(tip).toBeHidden();
+  const r = (await plot.boundingBox())!;
+  const at = (part: number) => [r.x + r.width * part, r.y + r.height / 2] as const;
+
+  await page.mouse.move(...at(0.5));
+  await expect(tip.locator("b")).toHaveText(/^\d/);
+  await expect(tip.locator("dd")).toHaveText([/kW/, /kW/, /kW/]);
+  const line = (await plot.locator(".at").boundingBox())!;
+  expect(Math.abs(line.x + line.width / 2 - at(0.5)[0])).toBeLessThan(r.width / 143);
+  /* At both ends the values stay inside the graph. */
+  for (const part of [0.01, 0.99]) {
+    await page.mouse.move(...at(part));
+    const t = (await tip.boundingBox())!;
+    expect(t.x).toBeGreaterThanOrEqual(r.x - 1);
+    expect(t.x + t.width).toBeLessThanOrEqual(r.x + r.width + 1);
+  }
+  await page.mouse.move(2, 2);
+  await expect(tip).toBeHidden();
+
+  /* A finger hides what it touches, so the values stay for a moment. */
+  await page.touchscreen.tap(...at(0.3));
+  await expect(tip).toBeVisible();
+
+  await plot.focus();
+  await page.keyboard.press("End");
+  const now = await plot.getAttribute("aria-valuetext");
+  await page.keyboard.press("ArrowLeft");
+  await expect(plot).not.toHaveAttribute("aria-valuetext", now!);
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+});
