@@ -1,0 +1,30 @@
+{
+  "name": "paper",
+  "version": "0.1.0",
+  "description": "Paper and glass cards for Home Assistant, lit by one sun",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode site",
+    "build": "vite build",
+    "site": "vite build --mode site",
+    "check": "tsc --noEmit && prettier --check .",
+    "test": "vitest run",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.2",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "lightningcss": "^1.33.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  }
+}
