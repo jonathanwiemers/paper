@@ -1,0 +1,96 @@
+/* Slot: the touch area is a finger high; spacing is measured to the tab you see */
+input[type="range"] {
+  --track: 10px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: var(--finger);
+  margin: calc((var(--pull) - var(--finger)) / 2) 0;
+  padding: 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+  flex: none;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: var(--round);
+  background: linear-gradient(
+    90deg,
+    var(--fill2, var(--fill, var(--lit))),
+    var(--fill, var(--lit2)) var(--p),
+    var(--deep) var(--p)
+  );
+  box-shadow:
+    inset calc(var(--sx) * 2px) calc(var(--sy) * 2px) 3px rgb(var(--shc) / calc(var(--sha) * 1.9)),
+    calc(var(--sx) * 0.8px) calc(var(--sy) * 0.8px) 0 rgb(255 255 255 / var(--rim));
+}
+input[type="range"]::-webkit-slider-thumb {
+  transition: scale var(--bounce) var(--spring);
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  scale: 1.14;
+}
+input[type="range"]::-moz-range-track {
+  height: var(--track);
+  border-radius: var(--round);
+  background: linear-gradient(
+    90deg,
+    var(--fill2, var(--fill, var(--lit))),
+    var(--fill, var(--lit2)) var(--p),
+    var(--deep) var(--p)
+  );
+  box-shadow: inset calc(var(--sx) * 2px) calc(var(--sy) * 2px) 3px rgb(var(--shc) / calc(var(--sha) * 1.9));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--pull);
+  height: var(--pull);
+  margin-top: calc((var(--track) - var(--pull)) / 2);
+  border-radius: var(--round);
+  background:
+    radial-gradient(circle at calc(50% - var(--sx) * 17%) calc(50% - var(--sy) * 17%), #fff 8%, transparent 30%),
+    radial-gradient(
+      circle at calc(50% + var(--sx) * 24%) calc(50% + var(--sy) * 24%),
+      rgb(255 255 255/0.85),
+      transparent 36%
+    ),
+    linear-gradient(var(--ang), var(--part), var(--partlo));
+  box-shadow:
+    inset 0 0 0 var(--fine) rgb(255 255 255/0.5),
+    0 0 0 0.5px rgb(var(--shc) / 0.35),
+    calc(var(--sx) * 3px) calc(var(--sy) * 3px) 5px rgb(var(--shc) / calc(var(--sha) * 2));
+}
+input[type="range"]::-moz-range-thumb {
+  border: 0;
+  width: var(--pull);
+  height: var(--pull);
+  border-radius: var(--round);
+  background:
+    radial-gradient(circle at calc(50% - var(--sx) * 17%) calc(50% - var(--sy) * 17%), #fff 8%, transparent 30%),
+    radial-gradient(
+      circle at calc(50% + var(--sx) * 24%) calc(50% + var(--sy) * 24%),
+      rgb(255 255 255/0.85),
+      transparent 36%
+    ),
+    linear-gradient(var(--ang), var(--part), var(--partlo));
+  box-shadow:
+    inset 0 0 0 var(--fine) rgb(255 255 255/0.5),
+    0 0 0 0.5px rgb(var(--shc) / 0.35),
+    calc(var(--sx) * 3px) calc(var(--sy) * 3px) 5px rgb(var(--shc) / calc(var(--sha) * 2));
+}
+/* Scale: ten fine marks under the bead; those it has passed are ink */
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hair);
+}
+.scale {
+  height: var(--near);
+  margin: 0 calc(var(--pull) / 2);
+  background: linear-gradient(90deg, var(--ink) var(--p), color-mix(in srgb, var(--soft) 55%, transparent) var(--p));
+  --m1: linear-gradient(90deg, #000 var(--fine), transparent 0) 0 0/calc((100% - var(--fine)) / 10) var(--hair) repeat-x;
+  --m2: linear-gradient(90deg, #000 var(--fine), transparent 0) 0 0/calc((100% - var(--fine)) / 2) var(--near) repeat-x;
+  -webkit-mask: var(--m1), var(--m2);
+  mask: var(--m1), var(--m2);
+}

@@ -1,0 +1,150 @@
+/* Blind */
+.row .n {
+  white-space: nowrap;
+}
+.row .v {
+  text-align: end;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--pair);
+}
+/* Levels: five keys beside the window, each at the height it sends the slats to */
+.sill {
+  flex: 1;
+  display: flex;
+  gap: var(--pair);
+  min-height: calc(var(--finger) * 5 + var(--near) * 4);
+}
+.levels {
+  flex: none;
+  width: calc(var(--finger) + var(--room));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--near);
+}
+.levels .key {
+  flex: none;
+  padding: 0;
+  font-size: var(--f15);
+}
+.levels .key:not(:first-child, :last-child) {
+  color: var(--soft);
+}
+.levels .key[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Grip: hangs on the bottom slat. It is the wish, the slats are the truth. */
+.grip {
+  position: absolute;
+  left: 50%;
+  width: var(--group);
+  height: var(--sheet);
+  transform: translate(-50%, -100%);
+  border-radius: var(--round);
+  background: linear-gradient(var(--ang), var(--part), var(--partlo));
+  box-shadow:
+    inset 0 0 0 var(--fine) rgb(255 255 255/0.5),
+    0 0 0 0.5px rgb(var(--shc) / 0.35),
+    calc(var(--sx) * 2px) calc(var(--sy) * 3px) 6px rgb(var(--shc) / calc(var(--sha) * 2));
+  transition: scale var(--bounce) var(--spring);
+}
+.grip::after {
+  content: "";
+  position: absolute;
+  inset: var(--near) var(--pair);
+  border-block: var(--fine) solid rgb(var(--shc) / 0.35);
+}
+.win[data-hold] .grip {
+  scale: 1.14;
+}
+.win {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: ns-resize;
+  touch-action: none;
+  background:
+    radial-gradient(
+      circle at var(--sunx) calc(var(--suny) * 0.55 + 22%),
+      var(--disc) 0 var(--near),
+      transparent calc(var(--near) + 1px)
+    ),
+    radial-gradient(circle at var(--sunx) calc(var(--suny) * 0.55 + 22%), rgb(var(--halo)), transparent var(--page)),
+    linear-gradient(180deg, var(--sky), var(--sk3));
+}
+.win svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pl {
+  transform-origin: 0 0;
+  position: absolute;
+  inset: 0 0 auto;
+  --cord: rgb(var(--shc)/0.34);
+  background:
+    linear-gradient(90deg, transparent 18%, var(--cord) 18% calc(18% + var(--fine)), transparent 0),
+    linear-gradient(90deg, transparent 82%, var(--cord) 82% calc(82% + var(--fine)), transparent 0),
+    linear-gradient(90deg, rgb(255 255 255 / calc(var(--rim) * 0.5)), transparent 60%),
+    repeating-linear-gradient(
+      180deg,
+      var(--paper) 0,
+      var(--paper) 5px,
+      color-mix(in srgb, var(--paper), rgb(var(--shc)) 20%) 17px,
+      color-mix(in srgb, var(--paper), rgb(var(--shc)) 34%) var(--sheet)
+    );
+  box-shadow: calc(var(--sx) * 5px) calc(var(--sy) * 9px) 18px rgb(var(--shc) / calc(var(--sha) * 1.6));
+}
+.pl::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--pair);
+  background: var(--paper);
+  box-shadow:
+    0 1px 0 rgb(var(--shc) / 0.3),
+    0 -1px 2px rgb(var(--shc) / 0.25);
+}
+.goal {
+  position: absolute;
+  inset: 0 0 auto;
+  border-bottom: var(--mark) dashed var(--ink);
+  opacity: 0;
+  transition: opacity var(--turn);
+}
+.win[data-goes] .goal {
+  opacity: 1;
+}
+.win::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: var(--inner);
+  box-shadow: inset calc(var(--sx) * 4px) calc(var(--sy) * 4px) 7px rgb(var(--shc) / calc(var(--sha) * 2));
+}
+/* Blind with unknown position: slats pressed into the empty window, neither open nor closed */
+.blind[aria-busy="true"] .grip,
+.blind[aria-busy="true"] svg,
+.blind[aria-busy="true"] .pl,
+.blind[aria-busy="true"] .goal {
+  display: none;
+}
+.blind[aria-busy="true"] .win {
+  cursor: default;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 calc(var(--sheet) - 3px),
+      rgb(var(--shc) / calc(var(--sha) * 0.9)) calc(var(--sheet) - 2px),
+      rgb(255 255 255 / calc(var(--rim) * 0.8)) calc(var(--sheet) - 1px) var(--sheet)
+    ),
+    var(--deep);
+}

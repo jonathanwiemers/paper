@@ -1,0 +1,163 @@
+/* Touch: light enters where the finger is, and a pane of glass leans towards it */
+.tap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tap::before {
+  content: "";
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--page);
+  height: var(--page);
+  margin: calc(var(--page) / -2);
+  border-radius: var(--round);
+  background: radial-gradient(closest-side, var(--touch), transparent);
+  animation: tap var(--pour) var(--ease) both;
+}
+@keyframes tap {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(5);
+    opacity: 0;
+  }
+}
+.g[data-press] {
+  transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) scale(0.985);
+  transition-duration: var(--press);
+}
+.key.g {
+  transition:
+    box-shadow var(--turn),
+    transform var(--press),
+    scale var(--bounce) var(--spring);
+}
+.key.g:active {
+  scale: 0.97;
+  transition-duration: var(--press);
+}
+/* Pour: lit glass fills from the finger, and empties back towards it */
+.pour {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.pour.fill {
+  background: linear-gradient(var(--ang), rgb(255 255 255 / var(--g1)), var(--gt)), var(--sk2);
+  -webkit-mask: radial-gradient(
+    circle at var(--x) var(--y),
+    transparent var(--paper-r),
+    #000 calc(var(--paper-r) + 34%)
+  );
+  mask: radial-gradient(circle at var(--x) var(--y), transparent var(--paper-r), #000 calc(var(--paper-r) + 34%));
+  animation: fill var(--pour) var(--ease) both;
+}
+.pour.drain {
+  background: radial-gradient(130% 105% at 62% 76%, #fff 0, #fff6da 22%, #ffdf9c 60%, var(--lit2) 120%);
+  -webkit-mask: radial-gradient(
+    circle at var(--x) var(--y),
+    #000 var(--paper-r),
+    transparent calc(var(--paper-r) + 34%)
+  );
+  mask: radial-gradient(circle at var(--x) var(--y), #000 var(--paper-r), transparent calc(var(--paper-r) + 34%));
+  animation: fill var(--pour) var(--ease) both reverse;
+}
+@keyframes fill {
+  from {
+    --paper-r: -34%;
+  }
+  to {
+    --paper-r: 110%;
+  }
+}
+.lamp > button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pair);
+  outline-offset: var(--near);
+}
+.lamp > button::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 var(--thumb);
+}
+.lamp[data-on] {
+  --h: 2.4;
+  color: var(--onlit);
+  background: radial-gradient(
+    130% 105% at calc(18% + var(--paper-b) * 64%) 76%,
+    #fff 0,
+    #fff6da calc(8% + var(--paper-b) * 22%),
+    #ffdf9c calc(38% + var(--paper-b) * 34%),
+    var(--lit2) calc(88% + var(--paper-b) * 50%)
+  );
+  box-shadow:
+    0 0 calc(20px + var(--paper-b) * 80px) calc(var(--paper-b) * 10px)
+      rgb(255 196 120 / calc(var(--glow) * (0.35 + var(--paper-b) * 0.6))),
+    inset calc(var(--sx) * 1.6px) calc(var(--sy) * 1.6px) 1.5px #fff,
+    inset calc(var(--sx) * -9px) calc(var(--sy) * -9px) 18px -9px #fff,
+    calc(var(--sx) * 3px) calc(var(--sy) * 3px) 6px rgb(var(--shc) / calc(var(--sha) * 0.8)),
+    calc(var(--sx) * 11px) calc(var(--sy) * 11px) 22px -3px rgb(var(--shc) / calc(var(--sha) * 0.8));
+}
+.lamp[data-on] .v {
+  color: var(--onlit2);
+}
+.lamp[data-on] input {
+  --deep: rgb(150 92 20/0.26);
+  --fill: #fff;
+  --fill2: #fff;
+  --part: #fff;
+  --partlo: #fff0d2;
+}
+.gone {
+  background: none;
+  box-shadow: none;
+  outline: var(--draw) dashed color-mix(in srgb, var(--soft) 65%, transparent);
+  outline-offset: calc(var(--draw) * -1);
+}
+.lamp.gone {
+  gap: var(--pair);
+}
+.gone .n {
+  color: var(--soft);
+}
+/* Wave: a scene runs through the board from the key you pressed */
+.wave {
+  position: absolute;
+  z-index: 4;
+  left: var(--x);
+  top: var(--y);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.wave::before {
+  content: "";
+  position: absolute;
+  --span: 2400px;
+  width: var(--span);
+  height: var(--span);
+  margin: calc(var(--span) / -2);
+  border-radius: var(--round);
+  background: radial-gradient(closest-side, transparent 62%, var(--beam) 84%, transparent);
+  animation: wave 1.2s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+}
+@keyframes wave {
+  from {
+    transform: scale(0.04);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}

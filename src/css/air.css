@@ -1,0 +1,95 @@
+/* Damp */
+.damp {
+  position: relative;
+  overflow: hidden;
+  min-height: 172px;
+}
+.damp svg path {
+  transition: transform 0.6s var(--ease);
+}
+.damp svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.damp > *:not(svg, .beam) {
+  position: relative;
+}
+.damp .v {
+  margin-top: auto;
+  color: var(--ink);
+}
+.damp.hi .v {
+  font-weight: 600;
+}
+/* Air: the small climate tile. Dry, good, damp and wet differ in water, height, badge and, when it is urgent, in the edge. */
+.air {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sheet);
+  padding: var(--sheet);
+  min-height: 0;
+  isolation: isolate;
+}
+.air .row {
+  align-items: center;
+  gap: var(--near);
+}
+.air .fig {
+  font-size: var(--f28);
+}
+.air .fig:empty {
+  --w: 2.1em;
+}
+.air .v {
+  margin: 0;
+  white-space: nowrap;
+}
+.air .n {
+  white-space: nowrap;
+}
+.air .v:empty {
+  --w: 2.2em;
+}
+.air[data-air="dry"],
+.air[data-air="ok"] {
+  --h: 1.4;
+}
+.air[data-air="damp"] {
+  --h: 3;
+}
+.air[data-air="wet"] {
+  --h: 4.5;
+}
+.air:is([data-air="dry"], [data-air="damp"], [data-air="wet"]) .v:not(:empty) {
+  padding: var(--near);
+  margin: calc(var(--near) * -1) calc(var(--pair) * -1) calc(var(--near) * -1) 0;
+  border-radius: var(--round);
+  font-weight: 600;
+}
+.air[data-air="dry"] .v:not(:empty) {
+  outline: var(--draw) dashed var(--soft);
+  outline-offset: calc(var(--draw) * -1);
+}
+.air[data-air="damp"] .v:not(:empty) {
+  background: var(--grid2);
+  color: #fff;
+}
+.air[data-air="wet"] .v:not(:empty) {
+  background: var(--signal2);
+  color: #fff;
+}
+.air[data-air="wet"]::after {
+  opacity: 1;
+  padding: var(--mark);
+  background: linear-gradient(var(--ang), var(--signal), var(--signal2));
+}
+.air[data-air="wet"] svg path {
+  animation: sway 2.4s ease-in-out 3;
+}
+@keyframes sway {
+  50% {
+    transform: translateY(-5%);
+  }
+}

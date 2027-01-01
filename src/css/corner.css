@@ -1,0 +1,31 @@
+@supports (corner-shape: superellipse(1.4)) {
+  *,
+  *::before,
+  *::after {
+    corner-shape: superellipse(1.4);
+  }
+  input,
+  .tab,
+  .tab *,
+  .tab::before,
+  .key,
+  .index,
+  .index *,
+  .bars *,
+  .run,
+  .run *,
+  .v:empty,
+  .fig:empty,
+  .air .v,
+  .grip,
+  .disc,
+  .tap::before,
+  .wave::before {
+    corner-shape: round !important;
+  }
+  .s::after,
+  .g::after,
+  .lamp::before {
+    corner-shape: inherit !important;
+  }
+}

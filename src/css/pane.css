@@ -1,0 +1,16 @@
+dialog.g {
+  position: fixed;
+}
+dialog {
+  --h: 8;
+  border: 0;
+  color: var(--ink);
+  width: min(440px, calc(100vw - var(--sheet) * 2));
+  margin: auto;
+}
+dialog:not([open]) {
+  display: none;
+}
+dialog::backdrop {
+  background: rgb(24 26 48/0.26);
+}

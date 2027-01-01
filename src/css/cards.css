@@ -1,0 +1,563 @@
+/* Layout of the cards. Every component and every size comes from the files of the design system. */
+:host {
+  display: block;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: var(--f17);
+  line-height: 1.4;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+:host([hidden]),
+[hidden] {
+  display: none !important;
+}
+.box {
+  container-type: inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sheet);
+}
+.box > * {
+  flex: none;
+}
+.box .s,
+.box .g {
+  isolation: isolate;
+}
+h3 {
+  margin: 0;
+  font-weight: 500;
+}
+button:disabled {
+  cursor: default;
+}
+.key:disabled {
+  opacity: 0.45;
+}
+
+/* Board */
+.board {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform-origin: 0 0;
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: var(--sheet);
+  padding: var(--sheet);
+  background:
+    var(--grain), radial-gradient(90% 110% at var(--sunx) var(--suny), rgb(var(--halo)), transparent),
+    linear-gradient(var(--ang), var(--sk1), var(--sk2) 48%, var(--sk3));
+}
+.board > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sheet);
+  min-height: 0;
+}
+.board > section > * {
+  flex: none;
+}
+.board > section > [data-grow] {
+  flex: 1;
+  min-height: 0;
+}
+.pair {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--sheet);
+}
+.board[data-narrow] {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+/* On a board the height comes from the board. */
+:host([data-grow]) .box > :is(.agenda, .energy, .blinds) {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Clock: on a board it lies straight on the sky, anywhere else it has its own sheet */
+:host([data-board]) .clock {
+  background: none;
+  box-shadow: none;
+  padding: var(--near) var(--near) 0;
+}
+:host([data-board]) .clock::after {
+  display: none;
+}
+.clock time {
+  --lh: 1;
+  display: block;
+  font-size: var(--f84);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  text-box: trim-both cap alphabetic;
+  margin-inline-start: calc(var(--hair) * -1);
+}
+.wx {
+  display: flex;
+  gap: var(--pair);
+  align-items: center;
+}
+.wx .l,
+.fc .l {
+  fill: var(--sun);
+}
+/* Forecast: days from left to right */
+.fc {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--near);
+  padding: var(--sheet);
+}
+.fc > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pair);
+}
+.fc .v {
+  --w: 2.6em;
+  white-space: nowrap;
+}
+.fc .wet .l {
+  fill: none;
+  stroke: var(--grid);
+}
+
+/* Agenda: what is over steps back */
+.agenda {
+  overflow: hidden;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pair);
+}
+.day + .day {
+  background: var(--crease);
+  padding-top: var(--sheet);
+}
+.ev {
+  min-height: calc(var(--icon) - var(--near));
+  display: grid;
+  grid-template-columns: minmax(var(--group), auto) 1fr;
+  gap: var(--near);
+  align-items: center;
+}
+.ev b {
+  --lh: 1.35;
+  display: block;
+  font-size: var(--f15);
+  font-weight: 500;
+  line-height: 1.35;
+  text-box: trim-both cap alphabetic;
+}
+.ev .v {
+  white-space: nowrap;
+}
+.ev.done b {
+  color: var(--soft);
+  font-weight: 400;
+}
+.ev .ic {
+  margin: calc(var(--hair) * -1) 0 calc(var(--hair) * -1) calc(var(--hair) * -1);
+}
+
+/* Tile */
+.cat {
+  height: 100%;
+  width: 100%;
+  gap: var(--pair);
+}
+.cat .ic,
+.more .ic,
+.plain .ic {
+  margin-inline-start: calc(var(--hair) * -1);
+}
+.cat[data-home] .l {
+  fill: var(--sun);
+}
+
+/* Watch */
+.watch {
+  padding: var(--near) var(--sheet);
+}
+.watch > div {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--pair);
+  align-items: center;
+  min-height: calc(var(--finger) + var(--near) * 2);
+  padding: var(--near) 0;
+}
+.watch > div + div {
+  background: var(--crease);
+}
+.watch .txt {
+  gap: var(--near);
+}
+.watch .bad {
+  color: var(--alert);
+}
+.watch .bad .key {
+  color: var(--ink);
+}
+.bad .v {
+  color: inherit;
+  font-weight: 600;
+}
+.note .txt {
+  gap: var(--sheet);
+}
+.dot.key {
+  flex: none;
+  width: var(--finger);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* Climate */
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--sheet);
+}
+.rooms .n {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
+/* Energy */
+.energy {
+  min-height: 420px;
+}
+.now4 {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: var(--sheet);
+}
+.now4 > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pair);
+}
+.now4 .n {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  white-space: nowrap;
+}
+.now4 .n i {
+  flex: none;
+  width: var(--pair);
+  height: var(--hair);
+  border-radius: var(--round);
+  background: var(--m);
+}
+.now4 .fig {
+  font-size: var(--f28);
+}
+.now4 .fig small {
+  font-size: var(--f17);
+  letter-spacing: 0;
+}
+.plot {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.ridge .plot svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+/* Budget: blue is on plan, red is what is over it, the mark is where today should be */
+.year .run {
+  position: relative;
+  overflow: visible;
+}
+.year .run i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--grid), var(--grid2));
+}
+.year .run .over {
+  display: none;
+  left: var(--p);
+  width: calc(var(--o) - var(--p));
+  background: linear-gradient(90deg, var(--signal), var(--signal2));
+}
+.year .run[data-over] .over {
+  display: block;
+  border-radius: 0 var(--round) var(--round) 0;
+}
+.year .run[data-over] i:first-child {
+  border-radius: var(--round) 0 0 var(--round);
+}
+.year .run u {
+  position: absolute;
+  left: var(--q);
+  top: calc(var(--hair) * -1);
+  bottom: calc(var(--hair) * -1);
+  width: var(--mark);
+  background: var(--ink);
+}
+[aria-busy="true"] .year .run :is(i, u) {
+  opacity: 0;
+}
+
+/* Music: paper to read, keys to touch */
+.music {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 200px);
+  gap: var(--sheet);
+  align-items: center;
+  padding: var(--sheet);
+}
+.music .keys {
+  gap: var(--near);
+}
+.music .txt > * {
+  white-space: nowrap;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+.vol {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--pair);
+  align-items: center;
+}
+.music input {
+  --fill: var(--ink);
+}
+.disc {
+  position: relative;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: var(--round);
+  background:
+    radial-gradient(circle, var(--paper) 0 var(--hair), transparent calc(var(--hair) + 1px)),
+    radial-gradient(circle, var(--sun) 0 var(--pair), transparent calc(var(--pair) + 1px)),
+    conic-gradient(
+      from 20deg,
+      var(--grid),
+      var(--grid2) 22%,
+      var(--store) 40%,
+      var(--grid) 52%,
+      var(--grid2) 74%,
+      var(--store) 90%,
+      var(--grid)
+    );
+  box-shadow:
+    0 0 0 0.5px rgb(var(--shc) / 0.3),
+    calc(var(--sx) * 2px) calc(var(--sy) * 2px) 5px rgb(var(--shc) / calc(var(--sha) * 1.6));
+  animation: spin 9s linear infinite paused;
+}
+[data-play] .disc {
+  animation-play-state: running;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+[aria-busy="true"] .disc {
+  background: var(--deep);
+  box-shadow: none;
+}
+
+/* Keys and lamps */
+.box > .key,
+.box > .lamp {
+  width: 100%;
+}
+.key.large,
+.more {
+  flex: none;
+}
+.plain {
+  height: 100%;
+  min-height: 0;
+  gap: var(--pair);
+}
+.more {
+  display: flex;
+  align-items: center;
+  gap: var(--pair);
+  min-height: var(--thumb);
+  text-align: start;
+}
+.more .v {
+  margin-inline-start: auto;
+}
+.key.large[data-on] .l {
+  fill: var(--sun);
+}
+.cat::before {
+  content: none;
+}
+
+/* Blinds */
+.blinds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sheet);
+  padding: var(--sheet);
+}
+.blinds .index {
+  margin: 0;
+  align-self: stretch;
+}
+.blinds .index button {
+  flex: 1;
+  text-align: center;
+  padding: 0 var(--near);
+}
+.blinds .blind {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sheet);
+}
+.blinds .row .v {
+  white-space: nowrap;
+}
+.blinds .each {
+  flex: none;
+}
+/* Home Assistant reports a position every now and then. The slats glide from one report to the next. */
+.pl,
+.mini i {
+  transition: height 0.9s linear;
+}
+.win:not([data-hold]) :is(.grip, .goal) {
+  transition:
+    top var(--turn) var(--ease),
+    height var(--turn) var(--ease),
+    opacity var(--turn),
+    scale var(--bounce) var(--spring);
+}
+
+/* Popups */
+.pane {
+  width: min(760px, calc(100vw - var(--sheet) * 2));
+  max-height: calc(100dvh - var(--sheet) * 2);
+  overflow: visible;
+}
+.pane.small {
+  width: min(440px, calc(100vw - var(--sheet) * 2));
+}
+.pane[open] {
+  display: flex;
+}
+.pane::backdrop {
+  transition: opacity var(--turn);
+}
+.pane[data-shut]::backdrop {
+  opacity: 0;
+}
+.pane > .keys .key {
+  flex: 1;
+}
+.body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--room);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.small .body {
+  grid-template-columns: 1fr;
+}
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr auto calc(var(--finger) * 2);
+  gap: var(--pair);
+  align-items: center;
+  padding: var(--near) 0;
+  background: var(--crease);
+}
+.item[data-on] .ic .l {
+  fill: var(--lit2);
+}
+.item .tab:disabled {
+  opacity: 0.45;
+}
+.body h3 {
+  grid-column: 1/-1;
+  font-size: var(--f15);
+  color: var(--soft);
+  padding: var(--pair) 0;
+}
+.cov {
+  display: grid;
+  grid-template-columns: var(--finger) 1fr var(--finger) var(--finger);
+  gap: var(--near) var(--pair);
+  align-items: center;
+  padding: var(--pair) 0 var(--near);
+  background: var(--crease);
+}
+.cov input {
+  grid-column: 1/-1;
+  --fill: var(--ink);
+}
+/* Mini: the real slats of one blind, as small as an icon */
+.mini {
+  position: relative;
+  height: var(--finger);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky), var(--sk3) 62%, var(--hill) 62%);
+}
+.mini i {
+  position: absolute;
+  inset: 0 0 auto;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--paper) 0 calc(var(--near) - var(--fine)),
+    rgb(var(--shc) / 0.38) calc(var(--near) - var(--fine)) var(--near)
+  );
+  background-color: var(--paper);
+  border-bottom: var(--mark) solid var(--paper);
+  box-shadow: 0 1px 3px rgb(var(--shc) / 0.4);
+}
+@media (max-width: 720px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width: 560px) {
+  .music {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .vol {
+    grid-column: 1/-1;
+  }
+  .rooms,
+  .now4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 380px) {
+  .music {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .disc {
+    display: none;
+  }
+}

@@ -1,0 +1,16 @@
+/* Lamp */
+.lamp {
+  --paper-b: 0;
+  min-height: 180px;
+  isolation: isolate;
+}
+.lamp.g {
+  transition:
+    --paper-b var(--turn) var(--ease),
+    box-shadow var(--pour),
+    transform var(--bounce) var(--spring);
+}
+.lamp .n,
+.lamp .v {
+  transition: color var(--turn);
+}

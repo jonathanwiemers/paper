@@ -1,0 +1,115 @@
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--grid);
+  outline-offset: 3px;
+}
+/* Text inside components is measured from the letters, not from the line box. */
+.n,
+.v,
+.fig {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
+.n {
+  font-size: var(--f17);
+  line-height: 1.25;
+  font-weight: 600;
+}
+.v {
+  font-size: var(--f15);
+  line-height: 1.35;
+  color: var(--soft);
+}
+.fig {
+  font-size: var(--f38);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.big.n {
+  font-size: var(--f20);
+}
+.fig small {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--soft);
+}
+/* Icon: a 24 box, one drawn line, one part that can light up */
+.ic {
+  display: block;
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--draw);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Optical edge: drawings sit about 4 inside their box, so the box moves out to line up with the letters */
+.lamp .ic,
+.head .ic {
+  margin-inline-start: calc(var(--hair) * -1);
+}
+.ic .l {
+  transition: fill var(--turn);
+}
+[data-on] .ic .l,
+[aria-pressed="true"] > .ic .l {
+  fill: #fff;
+}
+/* Older iPads cannot trim to the letters themselves, so the same trim is worked out from the font: 0.977 up, 0.258 down, capitals 0.703. */
+.n {
+  --lh: 1.25;
+}
+.v {
+  --lh: 1.35;
+}
+.fig {
+  --lh: 1.1;
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .n::before,
+  .v::before,
+  .fig::before,
+  .trim::before,
+  .n::after,
+  .v::after,
+  .fig::after,
+  .trim::after {
+    content: "";
+    display: table;
+  }
+  .n::before,
+  .v::before,
+  .fig::before,
+  .trim::before {
+    margin-bottom: calc((1.235em - var(--lh) * 1em) / 2 - 0.274em);
+  }
+  .n::after,
+  .v::after,
+  .fig::after,
+  .trim::after {
+    margin-top: calc((1.235em - var(--lh) * 1em) / 2 - 0.258em);
+  }
+  .v:empty::before,
+  .fig:empty::before,
+  .v:empty::after,
+  .fig:empty::after {
+    display: none;
+  }
+}
+.txt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pair);
+}

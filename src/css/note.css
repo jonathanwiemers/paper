@@ -1,0 +1,32 @@
+/* Note */
+.note {
+  --h: 3.4;
+  --paper: var(--signal);
+  --paperlo: var(--signal2);
+  --rim: 0.45;
+  color: #fff;
+}
+.head .big {
+  margin-top: calc((var(--icon) - 0.703em) / 2);
+}
+.note .v {
+  --lh: 1.5;
+  color: #fff;
+  line-height: 1.5;
+}
+.note .keys {
+  align-self: flex-start;
+}
+.note .key {
+  --g1: 0.97;
+  --gt: rgb(255 255 255/0.8);
+  --gr: 1;
+  color: #7d1414;
+}
+.quiet {
+  --h: 0.5;
+}
+.head {
+  display: flex;
+  gap: var(--pair);
+}
