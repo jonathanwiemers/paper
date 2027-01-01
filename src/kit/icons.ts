@@ -41,6 +41,8 @@ export const IC: Record<string, string> = {
     '<path d="M8 14.5h9a3.6 3.6 0 0 0 .5-7.2A5.2 5.2 0 0 0 7.6 8.4 3.1 3.1 0 0 0 8 14.5z"/><path class="l" d="M13 13.5l-2.6 4h3.2l-2.2 3.6"/>',
   wind: '<path d="M3.5 9.5h10.2a2.8 2.8 0 1 0-2.7-3.6M3.5 13.5h14.2a2.8 2.8 0 1 1-2.7 3.6M3.5 17.5h7.5"/>',
   door: '<path d="M4 20.5h16"/><path class="l" d="M6.5 20.5v-17h11v17z"/><path d="M14.3 12.2h.01"/>',
+  house: '<path d="M3.8 11.6 12 4.5l8.2 7.1M6 10v10h12V10"/><path class="l" d="M10 20v-5.3h4V20z"/>',
+  pylon: '<path d="M7.5 20.5 11 3.5h2l3.5 17M5 8.5h14M6.8 12.7h10.4M8.9 13l6.3 5M15.1 13l-6.3 5"/>',
   battery:
     '<rect x="3.5" y="7.5" width="15" height="9" rx="2"/><path d="M21 10.5v3"/><path class="l" d="M6 10h6v4H6z"/>',
 };

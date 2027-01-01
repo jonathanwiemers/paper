@@ -21,11 +21,16 @@ export interface Hass {
   entities?: Record<string, Place | undefined>;
   devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
   areas?: Record<string, { area_id: string; name: string; floor_id?: string | null; labels?: string[] } | undefined>;
+  /** The state in the language of the person. */
+  formatEntityState?(e: Entity): string;
   /** Set by protect(): true when an entity must not be switched, undefined while nobody knows. */
   shield?(id: string): boolean | undefined;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callApi<T>(method: string, path: string): Promise<T>;
   callWS<T>(msg: object): Promise<T>;
+  sendWS?(msg: object): void;
+  callApiRaw?(method: string, path: string, ...rest: unknown[]): Promise<Response>;
+  fetchWithAuth?(path: string, init?: RequestInit): Promise<Response>;
   connection: { subscribeMessage<T>(cb: (msg: T) => void, msg: object): Promise<() => void> };
 }
 export interface Action {

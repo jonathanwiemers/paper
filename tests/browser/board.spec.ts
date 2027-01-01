@@ -234,6 +234,8 @@ test("an open popup cannot be used without a connection", async ({ page }) => {
   await open(page);
   await page.locator("paper-scene-card button").click();
   const choice = page.getByRole("dialog").locator('.tab[aria-label="All plugs off"]');
+  /* The popup unfolds. A click that is forced below would otherwise land beside it. */
+  await choice.click({ trial: true });
   await page.evaluate(() => home.set({}, { connected: false }));
   await choice.click({ force: true });
   await expect(choice).not.toHaveAttribute("data-wait");
@@ -448,4 +450,63 @@ test("a brightness that is set by a tile counts as an answer", async ({ page }) 
   await page.locator("#alone button").click();
   await page.clock.runFor(11_000);
   await expect(page.locator("#alone .v")).toHaveText("On");
+});
+
+test("the line across the energy graph shows the values of that moment, for mouse, finger and keys", async ({
+  page,
+}) => {
+  await open(page);
+  const plot = page.locator("paper-energy-card .plot");
+  const tip = plot.locator(".tip");
+  await expect(plot).toHaveAttribute("aria-busy", "false");
+  await expect(tip).toBeHidden();
+  const r = (await plot.boundingBox())!;
+  const at = (part: number) => [r.x + r.width * part, r.y + r.height / 2] as const;
+
+  await page.mouse.move(...at(0.5));
+  await expect(tip.locator("b")).toHaveText(/^\d/);
+  await expect(tip.locator("dd")).toHaveText([/kW/, /kW/, /kW/]);
+  const line = (await plot.locator(".at").boundingBox())!;
+  expect(Math.abs(line.x + line.width / 2 - at(0.5)[0])).toBeLessThan(r.width / 143);
+  /* At both ends the values stay inside the graph. */
+  for (const part of [0.01, 0.99]) {
+    await page.mouse.move(...at(part));
+    const t = (await tip.boundingBox())!;
+    expect(t.x).toBeGreaterThanOrEqual(r.x - 1);
+    expect(t.x + t.width).toBeLessThanOrEqual(r.x + r.width + 1);
+  }
+  await page.mouse.move(2, 2);
+  await expect(tip).toBeHidden();
+
+  /* A finger hides what it touches, so the values stay for a moment. */
+  await page.touchscreen.tap(...at(0.3));
+  await expect(tip).toBeVisible();
+
+  await plot.focus();
+  await page.keyboard.press("End");
+  const now = await plot.getAttribute("aria-valuetext");
+  await page.keyboard.press("ArrowLeft");
+  await expect(plot).not.toHaveAttribute("aria-valuetext", now!);
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+});
+
+test("the energy card has a graph on lines, also when it does not grow", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const old = document.querySelector("paper-energy-card") as HTMLElement & { config: object; hass: unknown };
+    const find = (r: ParentNode): typeof old | null =>
+      r.querySelector<typeof old>("paper-energy-card") ??
+      [...r.querySelectorAll("*")].reduce<typeof old | null>((a, e) => a ?? (e.shadowRoot && find(e.shadowRoot)), null);
+    const from = old ?? find(document)!;
+    const e = document.createElement("paper-energy-card") as unknown as HTMLElement & {
+      setConfig(c: object): void;
+      hass: unknown;
+    };
+    e.id = "single";
+    e.setConfig({ ...from.config, lines: true, grow: undefined });
+    e.hass = from.hass;
+    document.body.append(e);
+  });
+  await expect.poll(async () => (await page.locator("#single .plot").boundingBox())?.height).toBeGreaterThan(200);
 });

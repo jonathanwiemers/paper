@@ -10,8 +10,11 @@
 @import "./tab.css";
 @import "./air.css";
 @import "./ridge.css";
+@import "./probe.css";
 @import "./tabs.css";
 @import "./lines.css";
+@import "./insight.css";
+@import "./pages.css";
 @import "./note.css";
 @import "./pane.css";
 @import "./waiting.css";
