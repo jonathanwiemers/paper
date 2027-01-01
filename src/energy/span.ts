@@ -2,6 +2,7 @@
 import { complete, dayFrom, floor, ledger, sum, type Flow, type Ledger, type Row, type Source } from "./data";
 import type { Hass } from "../ha/types";
 import type { Say } from "../kit/words";
+import type { Frame } from "./view";
 
 export const SPANS = ["day", "week", "month", "year"] as const;
 export type Span = (typeof SPANS)[number];
@@ -54,11 +55,7 @@ export function bars(l: Ledger, s: Source, h: Hass | undefined, span: Span, say:
     Array.from({ length: n }, (_, i) =>
       span == "year" ? +new Date(now.getFullYear(), now.getMonth() - n + 1 + i, 1) : +dayFrom(now, i - n + 1 - shift),
     );
-  const hours = (day: Date) => {
-    const out: (Row | null)[] = Array(24).fill(null);
-    for (const r of got) if (floor(r.start, "day") == +day) out[new Date(r.start).getHours()] = r;
-    return out;
-  };
+  const hours = (day: Date) => dayHours(got, day);
   let when = slots(0);
   let rows = span == "day" ? hours(dayFrom(now)) : when.map((t) => at.get(t) ?? null);
   if (span == "year") {
@@ -102,3 +99,56 @@ export function bars(l: Ledger, s: Source, h: Hass | undefined, span: Span, say:
   } satisfies Bars as Bars;
 }
 export const hourName = (say: Say, i: number) => say("hourSpan", { a: i, b: i + 1 });
+
+/** What cards with a period share: the numbers of each period, and the choice. */
+const FRESH = 5 * 60_000;
+export function periods(f: Frame) {
+  const choice = choiceOf(f.source);
+  const data = new Map<Span, { l: Ledger; at: number }>();
+  let seen = choice.span;
+  let busy = true;
+  const changed = () => {
+    const s = choice.span;
+    if (s != seen) {
+      seen = s;
+      /* A period that was looked at some time ago would show old numbers as those of today. */
+      const old = data.get(s);
+      if (old && Date.now() - old.at > FRESH) data.delete(s);
+      if (!data.has(s)) {
+        busy = true;
+        f.reload();
+      }
+    }
+    f.redraw();
+  };
+  return {
+    choice,
+    now() {
+      const l = data.get(choice.span)?.l;
+      return l && bars(l, f.source, f.hass, choice.span, f.say, f.lang);
+    },
+    /** Also when the first request failed. */
+    empty: () => !busy && !data.get(choice.span)?.l.rows.length,
+    async load(fresh: boolean) {
+      const s = choice.span;
+      seen = s;
+      try {
+        data.set(s, { l: await load(f.hass, f.source, s, fresh), at: Date.now() });
+      } finally {
+        busy = s != choice.span;
+      }
+    },
+    start: () => choice.addEventListener("change", changed),
+    stop: () => choice.removeEventListener("change", changed),
+  };
+}
+/** The hours of one day. The hour that comes twice when summer time ends is one hour here. */
+export function dayHours(rows: Row[], day: Date): (Row | null)[] {
+  const out: (Row | null)[] = Array(24).fill(null);
+  for (const r of rows) {
+    if (floor(r.start, "day") != +day) continue;
+    const h = new Date(r.start).getHours();
+    out[h] = out[h] ? { ...sum([out[h], r]), start: out[h].start } : r;
+  }
+  return out;
+}

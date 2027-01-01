@@ -1,6 +1,5 @@
 /* Views about money, and about what drives it. */
 import { html, put, raw } from "../ha/html";
-import { num } from "../ha/types";
 import { nf } from "../kit/num";
 import {
   amount,
@@ -17,7 +16,7 @@ import {
   type Level,
 } from "./data";
 import { bar, dash, digits, esc, f1, fade, GRID, key, kwh, label, level, money, step, SUN, upTo } from "./draw";
-import { bars, choiceOf, daysOf, load, type Span } from "./span";
+import { daysOf, periods } from "./span";
 import { wants, type Frame, type Kind } from "./view";
 
 const LEFT = 40;
@@ -34,14 +33,8 @@ export const cost: Kind = {
   size: [3, 4],
   lacks: (_, s) => wants(s, "import_energy", "price"),
   make(f) {
-    const choice = choiceOf(f.source);
-    const data = new Map<Span, Ledger>();
+    const { choice, now, empty, load, start, stop } = periods(f);
     const price = () => amount(f.hass, f.source.price) ?? 0;
-    const now = () => {
-      const l = data.get(choice.span);
-      return l && bars(l, f.source, f.hass, choice.span, f.say, f.lang);
-    };
-    const changed = () => (data.has(choice.span) ? f.redraw() : f.reload());
     return {
       more: () =>
         html`<span class="right legend">${now()?.before ? key("--ink", now()!.before!.name) : ""}<span class="v">${f.say("perKwh", { n: euro(f, price()) })}</span></span>`,
@@ -49,13 +42,10 @@ export const cost: Kind = {
         html`<div class="line sums"><strong class="fig"></strong></div>
           <div class="plot"><svg></svg></div>`,
       uses: () => [f.source.import_energy, f.source.home_energy],
-      async load(fresh) {
-        const s = choice.span;
-        data.set(s, await load(f.hass, f.source, s, fresh));
-      },
-      empty: () => data.get(choice.span)?.rows.length == 0,
-      start: () => choice.addEventListener("change", changed),
-      stop: () => choice.removeEventListener("change", changed),
+      load,
+      empty,
+      start,
+      stop,
       draw() {
         const b = now();
         const p = f.plot();
@@ -159,8 +149,7 @@ export const contract: Kind = {
         : [[now, used]];
       for (const r of rows) real.push([Math.min(now, Math.round((r.start - from) / DAY) + 1), (n += r.buy * k)]);
       const today = Math.floor(now);
-      const should =
-        num(f.hass.states[c().target ?? ""]) ?? plan[today]! + (plan[today + 1]! - plan[today]!) * (now - today);
+      const should = kilo(f.hass, c().target) ?? plan[today]! + (plan[today + 1]! - plan[today]!) * (now - today);
       const end = kilo(f.hass, c().forecast);
       const last = plan.length - 1;
       const then = (d: number) => used + ((plan[d]! - should) * (end! - used)) / Math.max(1e-6, plan[last]! - should);
@@ -349,7 +338,10 @@ export const cold: Kind = {
                 x: x(d.t),
                 title: new Date(d.d).toLocaleDateString(f.lang, { weekday: "long", day: "numeric", month: "long" }),
                 rows: [
-                  { name: f.say("outside"), value: `${nf(d.t, 1, f.lang)} °C` },
+                  {
+                    name: f.say("outside"),
+                    value: `${nf(d.t, 1, f.lang)}\u00a0${f.hass.states[f.config.outside!]?.attributes.unit_of_measurement ?? "°C"}`,
+                  },
                   { name: f.say("bought"), value: kwh(d.v, f.lang), color: GRID, y: y(d.v) },
                 ],
               }

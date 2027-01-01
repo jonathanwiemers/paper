@@ -177,6 +177,21 @@ describe("protected plugs", () => {
     } as unknown as Hass;
     return { h, sent, safe: protect(h, ["fixed"]) };
   };
+  it("are out of reach through the other ways a card can talk to Home Assistant", async () => {
+    const through: string[] = [];
+    const { safe } = make({
+      callApi: async (...a: unknown[]) => void through.push(String(a[1])) as never,
+      sendWS: (m: object) => void through.push(JSON.stringify(m)),
+    });
+    const api = safe.callApi as (m: string, p: string, d?: object) => Promise<unknown>;
+    await expect(api("POST", "services/switch/turn_off", { entity_id: "switch.pc" })).rejects.toThrow();
+    await expect(api("POST", "services/switch/turn_off", { area_id: "office" })).rejects.toThrow();
+    safe.sendWS!({ type: "call_service", target: { entity_id: "switch.strip" } });
+    expect(through).toEqual([]);
+    await api("POST", "services/switch/turn_off", { entity_id: "switch.lamp" });
+    await api("GET", "history/period?filter_entity_id=switch.pc");
+    expect(through).toHaveLength(2);
+  });
   it("are known by their own label, the label of the device, and as part of a group", () => {
     const { h } = make();
     const is = (id: string) => isProtected(h, ["fixed"], id);

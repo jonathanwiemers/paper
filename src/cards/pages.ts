@@ -69,7 +69,37 @@ class Pages extends HTMLElement {
       if (i < 0 || i == this.#now) return;
       e.preventDefault();
       this.#go(i);
+      /* The page that held the focus cannot keep it. */
+      this.#tabs[i]?.focus({ preventScroll: true });
     });
+    /* The pages are written anew now and then, this stays. */
+    const tabOf = (e: Event) => this.#tabs.indexOf((e.target as Element).closest<HTMLElement>("[role=tab]")!);
+    this.#box.addEventListener("click", (e) => {
+      const i = tabOf(e);
+      if (i >= 0) this.#go(i);
+    });
+    this.#box.addEventListener("keydown", (e) => {
+      const i = tabOf(e);
+      const n = this.#tabs.length;
+      const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+      if (i < 0 || to == null) return;
+      e.preventDefault();
+      this.#go((to + n) % n);
+      this.#tabs[(to + n) % n]!.focus();
+    });
+    this.#box.addEventListener(
+      "scroll",
+      (e) => {
+        const leaves = this.#leaves;
+        if (!leaves || e.target != leaves) return;
+        clearTimeout(this.#settle);
+        this.#settle = setTimeout(() => this.#show(Math.round(leaves.scrollLeft / (leaves.clientWidth || 1))), 90);
+      },
+      true,
+    );
+  }
+  get #tabs() {
+    return [...this.#box.querySelectorAll<HTMLElement>("[role=tab]")];
   }
   setConfig(c: Config) {
     const ok = Array.isArray(c.pages) && c.pages.length && c.pages.every((p) => p?.name && Array.isArray(p.cards));
@@ -149,25 +179,6 @@ class Pages extends HTMLElement {
         </div>`,
     );
     this.#box.querySelectorAll(".leafpage").forEach((s, i) => s.replaceChildren(...this.#cards[i]!));
-    const tabs = [...this.#box.querySelectorAll<HTMLElement>("[role=tab]")];
-    tabs.forEach((t, i) => {
-      t.addEventListener("click", () => this.#go(i));
-      t.addEventListener("keydown", (e) => {
-        const n = tabs.length;
-        const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[
-          e.key
-        ];
-        if (to == null) return;
-        e.preventDefault();
-        this.#go((to + n) % n);
-        tabs[(to + n) % n]!.focus();
-      });
-    });
-    const leaves = this.#leaves!;
-    leaves.addEventListener("scroll", () => {
-      clearTimeout(this.#settle);
-      this.#settle = setTimeout(() => this.#show(Math.round(leaves.scrollLeft / (leaves.clientWidth || 1))), 90);
-    });
     this.#fit();
     this.#show(this.#now);
     if (this.#hass && !this.#today) void this.#load();
@@ -193,7 +204,7 @@ class Pages extends HTMLElement {
   async #load() {
     const h = this.#safe;
     const s = this.#config?.source;
-    if (!h?.connected || !s?.import_energy) return;
+    if (!h?.connected || !(s?.import_energy ?? s?.solar_energy)) return;
     try {
       const l = await hoursOf(h, s, false);
       if (s !== this.#config?.source) return;
@@ -223,6 +234,7 @@ class Pages extends HTMLElement {
     }
     if (p.door == "solar") return today && s.solar_energy ? kwh(today.pv, lang) : "";
     if (p.door == "grid") {
+      if (!s.import_energy) return "";
       const ct = amount(h, s.price);
       return today ? (ct == null ? kwh(today.buy, lang) : money(today.buy * ct, lang, h.config?.currency)) : "";
     }

@@ -42,6 +42,8 @@ function reaches(h: Hass, t: Target, id: string): boolean {
   );
 }
 
+/** A target that reaches more than it names. */
+const WIDE = /"(area|device|floor|label)_id"|"all"/;
 const known = new WeakMap<Hass, Map<string, Hass>>();
 /** The same home, but commands leave protected entities out, and those that name nothing else are refused. */
 export function protect(h: Hass, labels: string[] | undefined): Hass;
@@ -86,12 +88,15 @@ export function protect(h: Hass | undefined, labels: string[] | undefined) {
   };
   /* The other ways to act. They are not taken apart: what names a protected entity, or a whole area, is refused. */
   const acts = /^(call_service|execute_script|fire_event)$/;
-  const callWS: Hass["callWS"] = (msg) =>
-    acts.test((msg as { type?: string }).type ?? "") &&
-    (isNamed(msg) || /"(area|device|floor|label)_id"|"all"/.test(JSON.stringify(msg)))
+  const bad = (msg: unknown) => isNamed(msg) || WIDE.test(JSON.stringify(msg));
+  const stops = (msg: object) => acts.test((msg as { type?: string }).type ?? "") && bad(msg);
+  const callWS: Hass["callWS"] = (msg) => (stops(msg) ? refuse() : h.callWS(msg));
+  const sendWS = (msg: object) => void (stops(msg) || h.sendWS?.(msg));
+  const callApi = <T>(method: string, path: string, ...rest: unknown[]) =>
+    method.toUpperCase() != "GET" && bad([path, ...rest])
       ? refuse()
-      : h.callWS(msg);
-  const safe: Hass = { ...h, shield, callService, callWS };
+      : (h.callApi as (...a: unknown[]) => Promise<T>)(method, path, ...rest);
+  const safe: Hass = { ...h, shield, callService, callWS, callApi, ...(h.sendWS && { sendWS }) };
   done.set(key, safe);
   return safe;
 }
@@ -101,8 +106,9 @@ export function guard(box: HTMLElement, home: () => Hass | undefined) {
   const block = (e: Event) => {
     const h = home();
     if (!h?.shield) return;
-    const words = JSON.stringify((e as CustomEvent).detail ?? "").match(ENTITY) ?? [];
-    if (words.some((id) => h.states[id] && !free(h, id))) e.stopImmediatePropagation();
+    const all = JSON.stringify((e as CustomEvent).detail ?? "");
+    const named = (all.match(ENTITY) ?? []).map((id) => id.toLowerCase()).some((id) => h.states[id] && !free(h, id));
+    if (named || (e.type == "hass-action" && WIDE.test(all))) e.stopImmediatePropagation();
   };
   for (const t of ["hass-action", "hass-more-info"]) box.addEventListener(t, block);
 }

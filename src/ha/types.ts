@@ -28,6 +28,7 @@ export interface Hass {
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callApi<T>(method: string, path: string): Promise<T>;
   callWS<T>(msg: object): Promise<T>;
+  sendWS?(msg: object): void;
   connection: { subscribeMessage<T>(cb: (msg: T) => void, msg: object): Promise<() => void> };
 }
 export interface Action {

@@ -85,13 +85,12 @@
 }
 
 /* Graphs */
-.lines .plot {
-  flex: 1;
+.box.lines > .plot {
   position: relative;
   min-height: 0;
   margin-bottom: var(--near);
 }
-.lines .plot > svg {
+.box.lines > .plot > svg {
   position: absolute;
   inset: 0;
   display: block;
@@ -478,14 +477,14 @@ button.node:active {
 }
 
 /* One small number */
-.small .line {
+.single .line {
   gap: var(--near);
 }
-.small .n {
+.single .n {
   font-size: var(--f13);
   color: var(--soft);
 }
-.small .drawing {
+.single .drawing {
   flex: none;
 }
 .tiny {

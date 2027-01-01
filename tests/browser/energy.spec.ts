@@ -23,11 +23,11 @@ const front = () => {
 };
 const ready = (page: Page) => expect(page.locator("paper-insight-card [aria-busy=true]")).toHaveCount(0);
 
-test("every page draws, in both languages, without errors and without cut text", async ({ page }) => {
-  for (const lang of ["en", "de"]) {
-    const errors = await open(page, "&lang=" + lang);
-    await ready(page);
-    for (let i = 0; i < 5; i++) {
+for (const lang of ["en", "de"])
+  for (const [i, name] of names.entries())
+    test(`the page ${name} draws in ${lang}, without errors and without cut text`, async ({ page }) => {
+      const errors = await open(page, "&lang=" + lang);
+      await ready(page);
       await page.getByRole("tab").nth(i).click();
       await expect.poll(() => page.evaluate(front)).toBe(i);
       const cut = await page.evaluate((n) => {
@@ -41,10 +41,8 @@ test("every page draws, in both languages, without errors and without cut text",
         return out;
       }, i);
       expect(cut).toEqual([]);
-    }
-    expect(errors).toEqual([]);
-  }
-});
+      expect(errors).toEqual([]);
+    });
 
 test("all rows of a page stand on the lines of the board", async ({ page }) => {
   await open(page);
@@ -60,10 +58,12 @@ test("all rows of a page stand on the lines of the board", async ({ page }) => {
   expect(off).toEqual([]);
 });
 
-test("every graph can be read with the keys, and with a mouse it shows its line", async ({ page }) => {
-  await open(page);
-  await ready(page);
-  for (const name of names) {
+for (const name of names)
+  test(`every graph on the page ${name} can be read with the keys, and with a mouse it shows its line`, async ({
+    page,
+  }) => {
+    await open(page);
+    await ready(page);
     await go(page, name);
     const graphs = page.locator(`#p${names.indexOf(name)} .probed`);
     for (const g of await graphs.all()) {
@@ -85,8 +85,7 @@ test("every graph can be read with the keys, and with a mouse it shows its line"
       await expect(g).not.toHaveAttribute("aria-valuetext", last!);
       await page.keyboard.press("Escape");
     }
-  }
-});
+  });
 
 test("the roof shows each area at the moment that is touched", async ({ page }) => {
   await open(page);
@@ -137,6 +136,41 @@ test("costs and the flow beside them speak of the same period", async ({ page })
   await flow.getByRole("button", { name: "Month" }).click();
   await expect(flow.locator(".head1 .n")).toHaveText("Last 30 days");
   await expect(paid).not.toHaveText(today!);
+});
+
+test("a moment that was read is forgotten when the card leaves", async ({ page }) => {
+  await open(page);
+  await go(page, "Costs");
+  await ready(page);
+  const flow = page.locator("#p3 paper-insight-card").nth(1).locator(".head1 .n");
+  const r = (await page.locator("#p3 .plot").first().boundingBox())!;
+  await page.touchscreen.tap(r.x + r.width * 0.4, r.y + r.height / 2);
+  await expect(flow).not.toHaveText("Today");
+  await page.evaluate(() => {
+    const e = document.querySelector("paper-pages-card")!;
+    e.remove();
+    document.body.append(e);
+  });
+  await expect(flow).toHaveText("Today");
+});
+
+test("a period that was looked at long ago is asked for again", async ({ page }) => {
+  await open(page);
+  await go(page, "Costs");
+  await ready(page);
+  const week = page.getByRole("button", { name: "Week" });
+  await week.click();
+  await expect(page.locator("#p3 .head1 .n").nth(1)).toHaveText("Last 7 days");
+  await page.getByRole("button", { name: "Day" }).click();
+  await page.clock.fastForward("49:00:00");
+  await week.click();
+  await expect(page.locator("#p3 .head1 .n").nth(1)).toHaveText("Last 7 days");
+  /* The days in between are there, not one bar that holds them all. */
+  const graph = page.locator("#p3 .probed").first();
+  await graph.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await expect(graph).toHaveAttribute("aria-valuetext", /Saturday/);
 });
 
 test("while nothing is known the cards wait, and then they fill", async ({ page }) => {

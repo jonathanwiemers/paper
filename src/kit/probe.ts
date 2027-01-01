@@ -106,5 +106,6 @@ export function probe(host: HTMLElement, label: string, o: ProbeOptions) {
     ev.preventDefault();
     go(cl(to, 0, n - 1));
   });
-  return { draw, stop: () => clearTimeout(timer) };
+  /* Who comes back later finds the graph as it is now, not at the moment read before. */
+  return { draw, stop: () => go(null) };
 }

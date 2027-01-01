@@ -50,7 +50,7 @@ views:
 
 **Lines.** With `lines: true` a column is one sheet, and its cards draw rows on a grid of 44 points. 22 lines fill an iPad Pro 12.9. `sheet: false` puts the rows straight on the sky. Everything is operated in its row, without popups. Without `lines` a column is made of tiles, as before.
 
-**Protected plugs.** `protect` is a list of label ids of Home Assistant. What has such a label, by itself, through its device or area, or as a member of a group, is shown but has no key, and the commands and dialogs of the cards on the board do not reach it. Two things are beyond the board: a script it starts has to leave such plugs out itself, and a card of somebody else may talk to Home Assistant on its own.
+**Protected plugs.** `protect` is a list of label ids of Home Assistant. What has such a label, by itself, through its device or area, or as a member of a group, is shown but has no key, and the commands and dialogs of the cards on the board do not reach it. Two things are beyond the board: a script it starts has to leave such plugs out itself, and a card of somebody else may use its own connection to Home Assistant. Commands of such a card to a whole area or device are refused.
 
 `grow: true` gives a card the free height of its column, `row` puts cards side by side, and `wave: false` on the board turns off the wave of a scene. Any other card of Home Assistant can be on the board as well.
 
@@ -157,7 +157,7 @@ Each view is also a card of its own, `paper-insight-card`, with `show`, `source`
 | `period` | The same over today, 7 days, 30 days or 12 months | `import_energy` |
 | `clock` | The hours of today with noon on top, by where the power came from | `import_energy` |
 | `hours` | A punch card of the last eight days | `import_energy` |
-| `use` | What is on, and the rest without a plug | **`entities`** (power), `home` |
+| `use` | What is on, and the rest without a plug | **`entities`** (power), `home`; `max` (rows before the others are one, default 5) |
 | `year` | Sun and grid, week by week | `solar_energy`, `import_energy` |
 | `roofs` | A house whose roof areas glow with what they bring, under the course of the sun | **`entities`** (power of up to four areas, from east to west) |
 | `split` | Where the power of the sun went | `solar_energy` |

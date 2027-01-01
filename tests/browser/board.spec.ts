@@ -234,6 +234,8 @@ test("an open popup cannot be used without a connection", async ({ page }) => {
   await open(page);
   await page.locator("paper-scene-card button").click();
   const choice = page.getByRole("dialog").locator('.tab[aria-label="All plugs off"]');
+  /* The popup unfolds. A click that is forced below would otherwise land beside it. */
+  await choice.click({ trial: true });
   await page.evaluate(() => home.set({}, { connected: false }));
   await choice.click({ force: true });
   await expect(choice).not.toHaveAttribute("data-wait");
@@ -487,4 +489,24 @@ test("the line across the energy graph shows the values of that moment, for mous
   await expect(plot).not.toHaveAttribute("aria-valuetext", now!);
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
+});
+
+test("the energy card has a graph on lines, also when it does not grow", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const old = document.querySelector("paper-energy-card") as HTMLElement & { config: object; hass: unknown };
+    const find = (r: ParentNode): typeof old | null =>
+      r.querySelector<typeof old>("paper-energy-card") ??
+      [...r.querySelectorAll("*")].reduce<typeof old | null>((a, e) => a ?? (e.shadowRoot && find(e.shadowRoot)), null);
+    const from = old ?? find(document)!;
+    const e = document.createElement("paper-energy-card") as unknown as HTMLElement & {
+      setConfig(c: object): void;
+      hass: unknown;
+    };
+    e.id = "single";
+    e.setConfig({ ...from.config, lines: true, grow: undefined });
+    e.hass = from.hass;
+    document.body.append(e);
+  });
+  await expect.poll(async () => (await page.locator("#single .plot").boundingBox())?.height).toBeGreaterThan(200);
 });

@@ -74,12 +74,16 @@ export const lines: Kind = {
   make(f) {
     let data: Level[][] | null = null;
     const list = () => (f.config.entities ?? []).map(named).slice(0, COLORS.length);
-    const unit = () => String(f.hass.states[list()[0]!.entity]?.attributes.unit_of_measurement ?? "");
+    const own = () => String(f.hass.states[list()[0]!.entity]?.attributes.unit_of_measurement ?? "");
+    /* Power and energy arrive in kW and kWh, whatever the sensor says. */
+    const scaled = () => /^[kMG]?Wh?$/.test(own());
+    const unit = () => (scaled() ? (own().endsWith("h") ? "kWh" : "kW") : own());
     const all = () =>
       (data ?? []).map((l, i) => {
         const r = halves(l, dayFrom(Date.now()));
         const now = new Date();
-        const v = num(f.hass.states[list()[i]!.entity]);
+        const id = list()[i]!.entity;
+        const v = scaled() ? kilo(f.hass, id) : num(f.hass.states[id]);
         if (v != null) r[now.getHours() * 2 + (now.getMinutes() < 30 ? 0 : 1)] = v;
         return r;
       });
@@ -382,7 +386,7 @@ export const figure: Kind = {
     return {
       bare: true,
       body: () =>
-        html`<div class="small">
+        html`<div class="single">
           <div class="line"><span class="n"></span><span class="v right note1"></span></div>
           <div class="line"><strong class="fig"></strong><span class="right drawing"></span></div>
         </div>`,
@@ -391,10 +395,10 @@ export const figure: Kind = {
       draw() {
         const s: Small = k.load && !data ? NONE : k.show(f, data);
         const note = f.config.note ?? s.note ?? "";
-        put(f.$(".small .n"), html`${name()}`);
+        put(f.$(".single .n"), html`${name()}`);
         put(f.$(".note1"), html`${note}`);
         f.$(".note1").hidden = !note;
-        put(f.$(".small .fig"), html`${s.v}${s.unit ? html`<small>\u00a0${s.unit}</small>` : ""}` as Raw);
+        put(f.$(".single .fig"), html`${s.v}${s.unit ? html`<small>\u00a0${s.unit}</small>` : ""}` as Raw);
         put(f.$(".drawing"), raw(s.mini ?? ""));
       },
     };

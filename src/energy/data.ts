@@ -75,9 +75,10 @@ export const amount = (h: Hass | undefined, v?: string | number): number | null 
 export function powerNow(h: Hass | undefined, s: Source): Flow | null {
   const signed = (id?: string, turn?: string) => (kilo(h, id) ?? 0) * (turn == "negative" ? -1 : 1);
   const bat = signed(s.battery, s.battery_charging);
-  const grid = signed(s.grid, s.grid_import);
   const pv = Math.max(0, signed(s.solar));
   const home = kilo(h, s.home);
+  /* Without a sensor for the grid, it gives what nothing else does. */
+  const grid = kilo(h, s.grid) == null && home != null ? home + bat - pv : signed(s.grid, s.grid_import);
   if (home == null && kilo(h, s.grid) == null) return null;
   return {
     pv,
@@ -133,6 +134,10 @@ export const dayFrom = (t: number | Date, n = 0) => {
   return d;
 };
 
+/** Days of Home Assistant start at its midnight, which is another hour for a browser in another time zone. */
+const begin = (t: number, period: Period) =>
+  period == "hour" || period == "5minute" ? +new Date(t) : floor(+new Date(t) + 12 * 36e5, period);
+
 /** Meter changes per period, and where each meter stood at the end. */
 export interface Ledger {
   period: Period;
@@ -146,10 +151,11 @@ const empty = (start: number): Row => ({ start, pv: 0, out: 0, buy: 0, load: 0, 
 export function toLedger(s: Source, stats: Stats, period: Period): Ledger {
   const rows = new Map<number, Row>();
   const last: Ledger["last"] = {};
-  const has = KEYS.filter((k) => s[METERS[k]]);
+  /* A meter without statistics counts as missing, so that the others can stand in for it. */
+  const has = KEYS.filter((k) => stats[s[METERS[k]] ?? ""]?.length);
   for (const k of has) {
     for (const x of stats[s[METERS[k]]!] ?? []) {
-      const start = +new Date(x.start);
+      const start = begin(x.start, period);
       const r = rows.get(start) ?? rows.set(start, empty(start)).get(start)!;
       r[k] = Math.max(0, x.change ?? 0);
       if (x.state != null) last[k] = { state: x.state, end: x.end ? +new Date(x.end) : start };
@@ -167,7 +173,8 @@ export function complete(l: Ledger, s: Source, h: Hass | undefined, now = Date.n
       /* A meter that is now lower was reset or is broken. Home Assistant sorts that out within the hour. */
       if (!before || v == null || v < before.state) continue;
       /* Right after the full hour its statistics are not there yet. Then this belongs to that hour. */
-      const at = floor(l.period == "hour" ? Math.min(before.end, now) : now, l.period);
+      const late = before.end >= floor(now, "hour") - 36e5;
+      const at = floor(late ? Math.min(before.end, now) : now, l.period);
       const r = rows.get(at) ?? rows.set(at, empty(at)).get(at)!;
       r[k] += v - before.state;
     }
@@ -193,7 +200,7 @@ export const ledger = async (h: Hass, s: Source, period: Period, from: Date, fre
 /** Averages and highest values, by sensor. */
 export const levels = async (h: Hass, ids: string[], period: Period, from: Date, fresh = false) => {
   const r = await ask(h, ids, period, from, ["mean", "max"], fresh);
-  return ids.map((id) => (r[id] ?? []).map((x) => ({ ...x, start: +new Date(x.start) })));
+  return ids.map((id) => (r[id] ?? []).map((x) => ({ ...x, start: begin(x.start, period) })));
 };
 export type Level = Awaited<ReturnType<typeof levels>>[number][number];
 

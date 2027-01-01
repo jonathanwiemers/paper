@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Hass } from "../src/ha/types";
 import { complete, fit, kilo, own, planOf, powerNow, sum, toLedger, yearStart, type Source } from "../src/energy/data";
 import { digits, step, upTo } from "../src/energy/draw";
+import { dayHours } from "../src/energy/span";
 
 const H = 36e5;
 const day = +new Date(2027, 0, 1);
@@ -64,6 +65,39 @@ describe("numbers of today", () => {
     );
     expect(r[0]!.load).toBe(4);
   });
+  it("credits a meter that was silent at night to the hour it speaks again", () => {
+    const night = toLedger(meters, { pv: [hour(-4, 1, 50)] }, "hour");
+    const r = complete(night, meters, home({ pv: 51 }), day + 7.9 * H);
+    expect(r.at(-1)).toMatchObject({ start: day + 7 * H, pv: 1 });
+  });
+  it("works out the use when the meter of the home has no statistics", () => {
+    const r = complete(toLedger(meters, { buy: [hour(8, 2, 2)] }, "hour"), meters, undefined, day + 9 * H);
+    expect(r[0]!.load).toBe(2);
+  });
+  it("finds the days of a home in another time zone", () => {
+    for (const shift of [-6, 7]) {
+      const l = toLedger(meters, { buy: [{ start: day + shift * H, change: 4, state: 4 }] }, "day");
+      expect(l.rows[0]!.start).toBe(day);
+    }
+  });
+  it("counts both hours when the clock goes back", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "Europe/Berlin";
+    try {
+      const d = new Date(2026, 9, 25);
+      const rows = toLedger(
+        meters,
+        { buy: Array.from({ length: 25 }, (_, i) => ({ start: +d + i * H, change: 1, state: i })) },
+        "hour",
+      ).rows;
+      const l = dayHours(rows, d);
+      expect(sum(l).buy).toBe(25);
+      expect(l[2]!.buy).toBe(2);
+    } finally {
+      if (zone == null) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
   it("leaves a home without statistics empty", () => {
     expect(complete(toLedger(meters, {}, "hour"), meters, home({ buy: 103, load: 200 }), day + 10 * H)).toEqual([]);
   });
@@ -73,6 +107,9 @@ describe("power now", () => {
   it("follows the signs of the sensors", () => {
     const s = { home: "h", battery: "b", grid: "g", battery_charging: "negative", grid_import: "negative" } as const;
     expect(powerNow(home({ h: 2, b: -1, g: 3 }, "kW"), s)).toEqual({ pv: 0, out: 3, buy: 0, load: 2, ch: 1, dis: 0 });
+  });
+  it("takes what is missing from the grid when that has no sensor", () => {
+    expect(powerNow(home({ h: 2, s: 0.5 }, "kW"), { home: "h", solar: "s" })).toMatchObject({ buy: 1.5, out: 0 });
   });
   it("is unknown while the sensors are", () => {
     expect(powerNow(home({ h: "unavailable" }), { home: "h" })).toBeNull();

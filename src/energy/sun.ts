@@ -215,14 +215,18 @@ export const roofs: Kind = {
           fresh,
         );
       },
-      empty: () => !!data && !data.some((l) => l.length),
+      empty: () => !data?.some((l) => l.length),
       draw() {
         const p = f.plot();
         if (!p || !data) return;
         const { l, today } = shown();
         const s = sky();
         const { ground, rx, ry, cx, at } = shape(p.w, p.h);
-        const day = l.map((r) => r.reduce<number>((a, v) => a + (v ?? 0) / 2, 0));
+        /* Each value stands for five minutes. The running half hour is not over yet. */
+        const from = +dayFrom(Date.now(), today ? 0 : -1);
+        const day = data.map((r) =>
+          r.reduce((a, v) => a + (floor(v.start, "day") == from ? (v.mean ?? 0) / 12 : 0), 0),
+        );
         /* The groove of the sun. */
         const arc = `M${f1(cx - rx)} ${f1(ground)}A${f1(rx)} ${f1(ry)} 0 0 1 ${f1(cx + rx)} ${f1(ground)}`;
         let g = `<defs>${fade("shine", "#fff", "rgb(255 255 255 / 0)", ground - 52 - Math.min(104, ry * 0.42), ground - 60)}</defs><path class="cut2" d="${arc}"/><path class="cut1" d="${arc}"/>`;
@@ -349,7 +353,7 @@ export const split: Kind = {
       async load(fresh) {
         data = await hoursOf(f.hass, f.source, fresh);
       },
-      empty: () => data?.rows.length == 0,
+      empty: () => !data?.rows.length,
       draw() {
         if (!data) return;
         const { v } = shown();

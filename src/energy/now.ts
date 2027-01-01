@@ -3,10 +3,10 @@ import { html, put, raw } from "../ha/html";
 import { num } from "../ha/types";
 import { joined } from "../kit/lines";
 import { cl, nf } from "../kit/num";
-import { complete, dayFrom, floor, kilo, own, powerNow, sum, type Ledger, type Row } from "./data";
+import { complete, dayFrom, kilo, own, powerNow, sum, type Ledger, type Row } from "./data";
 import { esc, f1, GRID, key, keys, kwh, label, STORE, strip, SUN, watts } from "./draw";
 import { drawFlow, slide, wires } from "./flow";
-import { bars, choiceOf, hourName, hoursOf, load, SPANS, type Span } from "./span";
+import { dayHours, hourName, hoursOf, periods, SPANS, type Span } from "./span";
 import { named, wants, type Door, type Frame, type Kind } from "./view";
 
 const doors = (f: Frame) => {
@@ -38,14 +38,8 @@ export const period: Kind = {
   size: [3, 4],
   lacks: (_, s) => wants(s, "import_energy"),
   make(f) {
-    const choice = choiceOf(f.source);
-    const data = new Map<Span, Ledger>();
+    const { choice, now, empty, load, start, stop } = periods(f);
     const run = slide((v) => drawFlow(f.$(".wire"), v, "kWh", f.source, f.say, f.lang, true));
-    const now = () => {
-      const l = data.get(choice.span);
-      return l && bars(l, f.source, f.hass, choice.span, f.say, f.lang);
-    };
-    const changed = () => (data.has(choice.span) ? f.redraw() : f.reload());
     return {
       title() {
         const b = now();
@@ -72,20 +66,17 @@ export const period: Kind = {
         for (const b of f.box.querySelectorAll<HTMLElement>("[data-span]"))
           b.addEventListener("click", () => choice.set({ span: b.dataset.span as Span }));
       },
-      async load(fresh) {
-        const s = choice.span;
-        data.set(s, await load(f.hass, f.source, s, fresh));
-      },
-      empty: () => data.get(choice.span)?.rows.length == 0,
+      load,
+      empty,
       draw() {
         for (const b of f.box.querySelectorAll<HTMLElement>("[data-span]"))
           b.setAttribute("aria-pressed", String(b.dataset.span == choice.span));
         const b = now();
         if (b) run.to((choice.at == null ? null : b.rows[choice.at]) ?? b.sum);
       },
-      start: () => choice.addEventListener("change", changed),
+      start,
       stop() {
-        choice.removeEventListener("change", changed);
+        stop();
         run.stop();
       },
     };
@@ -97,6 +88,8 @@ export const daylight = (f: Frame): [rise: number, set: number] => {
   const a = f.hass.states["sun.sun"]?.attributes;
   const at = (v: unknown, or: number) => {
     const d = new Date(String(v));
+    /* After sunrise the next one is tomorrow. The clocks may change until then. */
+    if (+d >= +dayFrom(Date.now(), 1)) d.setTime(+d - 864e5);
     return v && !isNaN(+d) ? d.getHours() + d.getMinutes() / 60 : or;
   };
   const r = at(a?.next_rising, 6);
@@ -122,12 +115,7 @@ export const clock: Kind = {
     let hand: number | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const hours = () => {
-      const out: (Row | null)[] = Array(24).fill(null);
-      const today = +dayFrom(Date.now());
-      if (data)
-        for (const r of complete(data, f.source, f.hass))
-          if (floor(r.start, "day") == today) out[new Date(r.start).getHours()] = r;
-      return out;
+      return dayHours(data ? complete(data, f.source, f.hass) : [], dayFrom(Date.now()));
     };
     const time = () => {
       const d = new Date();
@@ -236,7 +224,7 @@ export const clock: Kind = {
       async load(fresh) {
         data = await hoursOf(f.hass, f.source, fresh);
       },
-      empty: () => data?.rows.length == 0,
+      empty: () => !data?.rows.length,
       draw,
       ready() {
         const b = f.$(".ringbox");
@@ -276,7 +264,10 @@ export const clock: Kind = {
           to(((Math.floor(hand ?? n - 1) + s + n) % n) + (n == 1 ? 0 : 0.5));
         });
       },
-      stop: () => clearTimeout(timer),
+      stop() {
+        clearTimeout(timer);
+        hand = null;
+      },
     };
   },
 };
@@ -293,8 +284,7 @@ export const hours: Kind = {
       const all = data ? complete(data, f.source, f.hass) : [];
       return Array.from({ length: 8 }, (_, i) => {
         const day = dayFrom(Date.now(), i - 7);
-        const l: (number | null)[] = Array(24).fill(null);
-        for (const r of all) if (floor(r.start, "day") == +day) l[new Date(r.start).getHours()] = r.load;
+        const l = dayHours(all, day).map((r) => r?.load ?? null);
         return {
           l,
           name:
@@ -364,22 +354,24 @@ export const use: Kind = {
             name: e.name ?? String(f.hass.states[e.entity]?.attributes.friendly_name ?? e.entity),
             v: Math.max(0, kilo(f.hass, e.entity) ?? 0),
           }))
-          .sort((a, b) => b.v - a.v)
-          .slice(0, f.config.max ?? 5);
+          .sort((a, b) => b.v - a.v);
         const known = all.reduce((a, x) => a + x.v, 0);
+        const first = all.slice(0, f.config.max ?? 5);
+        const more = known - first.reduce((a, x) => a + x.v, 0);
         const home = Math.max(kilo(f.hass, f.source.home) ?? 0, known, 0.001);
         put(
           f.$(".used"),
-          html`${strip([...all.map((x, i): [number, string, number] => [x.v / home, "--ink", 1 - i * 0.16]), [(home - known) / home, GRID]])}
+          html`${strip([...first.map((x, i): [number, string, number] => [x.v / home, "--ink", Math.max(0.3, 1 - i * 0.16)]), [more / home, "--ink", 0.2], [(home - known) / home, GRID]])}
             <div class="cols2">
               <div class="line"><span class="n">${f.say("noPlug")}</span><span class="v right">${watts(home - known, f.lang)}</span></div>
-              ${all.map(
+              ${first.map(
                 (x) =>
                   html`<div class="line" data-entity="${x.e.entity}">
                     <span class="n">${x.name}</span
                     ><span class="v right">${num(f.hass.states[x.e.entity]) == null ? f.say("gone") : watts(x.v, f.lang)}</span>
                   </div>`,
               )}
+              ${all.length > first.length ? html`<div class="line"><span class="n">${f.say("otherPlugs")}</span><span class="v right">${watts(more, f.lang)}</span></div>` : ""}
             </div>`,
         );
       },
