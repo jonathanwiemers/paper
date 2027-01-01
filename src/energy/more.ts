@@ -18,7 +18,7 @@ import {
   type Level,
   type Row,
 } from "./data";
-import { digits, f1, GRID, key, keys, level, soft, step, STORE, SUN, upTo } from "./draw";
+import { digits, f1, GRID, key, keys, level, soft, step, STORE, SUN, upTo, watts } from "./draw";
 import { daylight } from "./now";
 import { hoursOf } from "./span";
 import { dayTicks, halfAt, halfName, halves, points } from "./sun";
@@ -143,7 +143,8 @@ export const lines: Kind = {
             title: halfName(i, f.lang),
             rows: all().map((l, n) => ({
               name: label1(f, list()[n]!),
-              value: l[i] == null ? "–" : `${nf(l[i], 1, f.lang)}\u00a0${unit()}`,
+              value:
+                l[i] == null ? "–" : unit() == "kW" ? watts(l[i], f.lang) : `${nf(l[i], 1, f.lang)}\u00a0${unit()}`,
               color: COLORS[n],
               y: l[i] == null ? undefined : y(l[i]),
             })),
@@ -223,8 +224,8 @@ const extreme = (f: Frame, l: Ledger, pick: (...v: number[]) => number, c: strin
   const v = last24(f, l).map((r) => r.load);
   if (v.length < 2) return NONE;
   const i = v.indexOf(pick(...v));
-  const watts = v[i]! < 0.995;
-  return { v: nf(watts ? v[i]! * 1000 : v[i]!, watts ? 0 : 1, f.lang), unit: watts ? "W" : "kW", mini: spark(v, i, c) };
+  const small = v[i]! < 0.995;
+  return { v: nf(small ? v[i]! * 1000 : v[i]!, small ? 0 : 1, f.lang), unit: small ? "W" : "kW", mini: spark(v, i, c) };
 };
 export const figures: Record<string, Number1> = {
   own: {

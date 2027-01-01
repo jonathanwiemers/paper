@@ -6,7 +6,7 @@ import { resample, scale } from "../src/ha/chart";
 import { opensDoor } from "../src/ha/act";
 import { wishes, Wishes } from "../src/ha/wish";
 import { blindsLeft, minuteOf, momentAt } from "../src/ha/moments";
-import { isProtected, protect } from "../src/ha/protect";
+import { allowed, isProtected, protect } from "../src/ha/protect";
 import { findRooms } from "../src/ha/rooms";
 import { minutesLeft } from "../src/ha/timer";
 import type { Hass } from "../src/ha/types";
@@ -189,8 +189,22 @@ describe("protected plugs", () => {
     safe.sendWS!({ type: "call_service", target: { entity_id: "switch.strip" } });
     expect(through).toEqual([]);
     await api("POST", "services/switch/turn_off", { entity_id: "switch.lamp" });
+    await api("POST", "template", { template: "{{ states('switch.pc') }}" });
     await api("GET", "history/period?filter_entity_id=switch.pc");
-    expect(through).toHaveLength(2);
+    expect(through).toHaveLength(3);
+  });
+  it("stop only the action that runs, not what else a card could do", () => {
+    const { safe } = make();
+    const does = (action: string, config: object) => allowed(safe, "hass-action", { action, config });
+    const room = { action: "perform-action", target: { area_id: "office" } };
+    const both = {
+      tap_action: { action: "navigate", navigation_path: "/office" },
+      hold_action: { ...room, perform_action: "switch.turn_off" },
+    };
+    expect([does("tap", both), does("hold", both)]).toEqual([true, false]);
+    expect(does("tap", { tap_action: { ...room, perform_action: "light.turn_off" } })).toBe(true);
+    expect([does("tap", { entity: "switch.pc" }), does("tap", { entity: "switch.lamp" })]).toEqual([false, true]);
+    expect(allowed(safe, "hass-more-info", { entityId: "switch.PC" })).toBe(false);
   });
   it("are known by their own label, the label of the device, and as part of a group", () => {
     const { h } = make();

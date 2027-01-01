@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const open = async (page: Page, query = "", time = "2027-01-01T14:20:00+01:00") => {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
   page.on("console", (m) => m.type() == "error" && errors.push(m.text()));
   await page.clock.install({ time: new Date(time) });
   await page.goto("energy.html?t=12" + query);
@@ -171,6 +171,73 @@ test("a period that was looked at long ago is asked for again", async ({ page })
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await expect(graph).toHaveAttribute("aria-valuetext", /Saturday/);
+});
+
+test("a period that cannot be loaded can be left again", async ({ page }) => {
+  await open(page);
+  await go(page, "Costs");
+  await ready(page);
+  await page.evaluate(() => {
+    const { home } = window as unknown as { home: { stats(m: { period: string }): object } };
+    const stats = home.stats;
+    home.stats = (m) => {
+      if (m.period == "month") throw new Error("busy");
+      return stats(m);
+    };
+  });
+  /* Another card may have asked for the same numbers just before. */
+  await page.clock.fastForward("06:00");
+  const flow = page.locator("#p3 paper-insight-card").nth(1);
+  await flow.getByRole("button", { name: "Year" }).click();
+  await expect(flow.getByText("No history available")).toBeVisible();
+  await expect(flow.getByRole("button", { name: "Year" })).toHaveAttribute("aria-pressed", "true");
+  await flow.getByRole("button", { name: "Day" }).click();
+  await expect(flow.locator(".head1 .n")).toHaveText("Today");
+  await expect(flow.locator(".wire")).toBeVisible();
+});
+
+/** One card alone, with the sample home. */
+const alone = (page: Page, config: object) =>
+  page.evaluate((c) => {
+    type Card = HTMLElement & { setConfig(c: object): void; hass: unknown };
+    const e = document.createElement("paper-insight-card") as unknown as Card;
+    e.id = "alone";
+    e.style.cssText = "position:fixed;inset:0 auto auto 0;width:900px;height:252px;z-index:9";
+    e.setConfig(c);
+    e.hass = (window as unknown as { home: { hass: unknown } }).home.hass;
+    document.body.append(e);
+  }, config);
+
+test("many plugs fit into their card, and the rest is one row", async ({ page }) => {
+  await open(page);
+  const plugs = ["desk", "tv", "fridge", "router", "washer"].map((n) => "sensor.plug_" + n);
+  await alone(page, {
+    show: "use",
+    source: { home: "sensor.home_power" },
+    entities: [...plugs, "sensor.plug_desk", "sensor.plug_tv"],
+  });
+  const card = page.locator("#alone");
+  await expect(card.getByText("Other plugs")).toBeVisible();
+  await expect(card.locator(".cols2 > *")).toHaveCount(6);
+  expect(await card.locator(".box").evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+});
+
+test("a card takes a new configuration while somebody reads it", async ({ page }) => {
+  const errors = await open(page);
+  const config = { show: "roofs", entities: ["sensor.roof_east", "sensor.roof_south", "sensor.roof_west"] };
+  await alone(page, config);
+  const g = page.locator("#alone .roofs");
+  await expect(g.locator("text").filter({ hasText: /kWh/ })).toHaveCount(3);
+  await page.touchscreen.tap(430, 150);
+  await expect(g.locator("text").filter({ hasText: /kWh/ })).toHaveCount(0);
+  await page.evaluate(
+    (c) => {
+      (document.querySelector("#alone") as unknown as { setConfig(c: object): void }).setConfig(c);
+    },
+    { ...config, entities: config.entities.slice(0, 2) },
+  );
+  await expect(g.locator("text").filter({ hasText: /kWh/ })).toHaveCount(2);
+  expect(errors).toEqual([]);
 });
 
 test("while nothing is known the cards wait, and then they fill", async ({ page }) => {

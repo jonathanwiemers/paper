@@ -206,6 +206,7 @@ export const roofs: Kind = {
       },
       body: () => html`<div class="plot roofs"><svg></svg><span class="g sunny"></span></div>`,
       uses: () => ["sun.sun"],
+      stop: () => void (read = null),
       async load(fresh) {
         data = await levels(
           f.hass,

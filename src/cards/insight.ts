@@ -107,9 +107,11 @@ class Insight extends PaperCard<Config> {
     }[to];
     if (id && free(this.hass, id)) moreInfo(this, id);
   }
-  protected build() {
+  protected clear() {
     this.#view?.stop?.();
     this.#probe?.stop();
+  }
+  protected build() {
     this.#loaded = false;
     const view = (this.#view = kinds[this.config.show]!.make(this.#frame()));
     const [w, h] = this.config.size ?? kinds[this.config.show]!.size;

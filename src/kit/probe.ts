@@ -106,6 +106,11 @@ export function probe(host: HTMLElement, label: string, o: ProbeOptions) {
     ev.preventDefault();
     go(cl(to, 0, n - 1));
   });
-  /* Who comes back later finds the graph as it is now, not at the moment read before. */
-  return { draw, stop: () => go(null) };
+  /* Who comes back later finds the graph as it is now. Nothing is drawn here, since the view may be on its way out. */
+  const stop = () => {
+    clearTimeout(timer);
+    now = null;
+    e.hidden = true;
+  };
+  return { draw, stop };
 }

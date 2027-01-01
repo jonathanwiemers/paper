@@ -52,6 +52,8 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
   /** Runs once the card is on the page and knows the home, and again after it was away. */
   protected start(): void {}
   protected stop(): void {}
+  /** Runs before everything is drawn anew. Removing what has the focus still sends its events. */
+  protected clear(): void {}
   /** Loads again: after a lost connection, and fresh when the configuration has changed. */
   protected again(_fresh: boolean): void {}
   /** True while the card waits for its first values. */
@@ -118,6 +120,7 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
   protected refresh = () => {
     if (!this.config) return;
     if (!this.#built) {
+      this.clear();
       this.box.replaceChildren();
       this.build();
       this.#built = true;

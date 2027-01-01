@@ -74,7 +74,8 @@
 [aria-busy="true"] :is(.node, .knob2, .sunny) {
   visibility: hidden;
 }
-.box[data-none] > :not(.head1, .nothing),
+/* The keys stay, or nobody could leave a period without numbers. */
+.box[data-none] > :not(.head1, .keep, .nothing),
 .box:not([data-none]) > .nothing {
   display: none;
 }

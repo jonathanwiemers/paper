@@ -29,6 +29,8 @@ export interface Hass {
   callApi<T>(method: string, path: string): Promise<T>;
   callWS<T>(msg: object): Promise<T>;
   sendWS?(msg: object): void;
+  callApiRaw?(method: string, path: string, ...rest: unknown[]): Promise<Response>;
+  fetchWithAuth?(path: string, init?: RequestInit): Promise<Response>;
   connection: { subscribeMessage<T>(cb: (msg: T) => void, msg: object): Promise<() => void> };
 }
 export interface Action {

@@ -40,6 +40,10 @@ export const period: Kind = {
   make(f) {
     const { choice, now, empty, load, start, stop } = periods(f);
     const run = slide((v) => drawFlow(f.$(".wire"), v, "kWh", f.source, f.say, f.lang, true));
+    const mark = () => {
+      for (const b of f.box.querySelectorAll<HTMLElement>("[data-span]"))
+        b.setAttribute("aria-pressed", String(b.dataset.span == choice.span));
+    };
     return {
       title() {
         const b = now();
@@ -52,7 +56,7 @@ export const period: Kind = {
           : "";
       },
       body: () =>
-        html`<div class="line">
+        html`<div class="line keep">
             ${joined(
               f.say("span"),
               SPANS.map((s) => html`<button type="button" data-span="${s}">${f.say(s)}</button>`),
@@ -69,14 +73,17 @@ export const period: Kind = {
       load,
       empty,
       draw() {
-        for (const b of f.box.querySelectorAll<HTMLElement>("[data-span]"))
-          b.setAttribute("aria-pressed", String(b.dataset.span == choice.span));
         const b = now();
         if (b) run.to((choice.at == null ? null : b.rows[choice.at]) ?? b.sum);
       },
-      start,
+      start() {
+        start();
+        choice.addEventListener("change", mark);
+        mark();
+      },
       stop() {
         stop();
+        choice.removeEventListener("change", mark);
         run.stop();
       },
     };
@@ -356,7 +363,9 @@ export const use: Kind = {
           }))
           .sort((a, b) => b.v - a.v);
         const known = all.reduce((a, x) => a + x.v, 0);
-        const first = all.slice(0, f.config.max ?? 5);
+        /* The row for the others takes the place of one plug. */
+        const max = f.config.max ?? 5;
+        const first = all.length > max ? all.slice(0, Math.max(0, max - 1)) : all;
         const more = known - first.reduce((a, x) => a + x.v, 0);
         const home = Math.max(kilo(f.hass, f.source.home) ?? 0, known, 0.001);
         put(

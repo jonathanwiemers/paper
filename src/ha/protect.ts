@@ -1,5 +1,5 @@
 /* Plugs that must not be switched from here. Labels of Home Assistant say which ones. */
-import { free, type Hass } from "./types";
+import { free, type Action, type Hass } from "./types";
 
 type Ids = string | string[] | undefined;
 type Target = Partial<Record<"entity_id" | "device_id" | "area_id" | "floor_id" | "label_id", Ids>>;
@@ -44,6 +44,19 @@ function reaches(h: Hass, t: Target, id: string): boolean {
 
 /** A target that reaches more than it names. */
 const WIDE = /"(area|device|floor|label)_id"|"all"/;
+/** True when a command names a room, a device or everything, and that holds something protected. */
+function hits(h: Hass, domain: string, ...targets: Target[]): boolean {
+  const all = targets.some((t) => list(t.entity_id).includes("all"));
+  if (!all && !targets.some((t) => t.device_id || t.area_id || t.floor_id || t.label_id)) return false;
+  /* light.turn_off for a room does not reach its plugs. */
+  return Object.keys(h.states)
+    .filter((id) => domain == "homeassistant" || id.startsWith(domain + "."))
+    .some((id) => {
+      const s = h.shield!(id);
+      return s === undefined || (s && (all || targets.some((t) => reaches(h, t, id))));
+    });
+}
+
 const known = new WeakMap<Hass, Map<string, Hass>>();
 /** The same home, but commands leave protected entities out, and those that name nothing else are refused. */
 export function protect(h: Hass, labels: string[] | undefined): Hass;
@@ -63,17 +76,8 @@ export function protect(h: Hass | undefined, labels: string[] | undefined) {
   const callService = (domain: string, service: string, data: object = {}, target: object = {}, ...rest: unknown[]) => {
     const d = data as Target;
     const t = target as Target;
-    const wide = [d, t].some((x) => x.device_id || x.area_id || x.floor_id || x.label_id);
     const ids = [...list(d.entity_id), ...list(t.entity_id)];
-    const all = ids.includes("all");
-    if (wide || all) {
-      /* light.turn_off for a room does not reach its plugs. */
-      const own = Object.keys(h.states).filter((id) => domain == "homeassistant" || id.startsWith(domain + "."));
-      for (const id of own) {
-        const s = shield(id);
-        if (s === undefined || (s && (all || reaches(h, d, id) || reaches(h, t, id)))) return refuse();
-      }
-    }
+    if (hits({ ...h, shield }, domain, d, t)) return refuse();
     const ok = (v: Ids) =>
       list(v).filter((id) => id == "all" || ((h.states[id] || h.entities?.[id]) && shield(id) === false));
     if (ids.length && !ok(ids).length) return refuse();
@@ -90,13 +94,29 @@ export function protect(h: Hass | undefined, labels: string[] | undefined) {
   const acts = /^(call_service|execute_script|fire_event)$/;
   const bad = (msg: unknown) => isNamed(msg) || WIDE.test(JSON.stringify(msg));
   const stops = (msg: object) => acts.test((msg as { type?: string }).type ?? "") && bad(msg);
+  /* A template only reads. */
+  const barred = (method: string, path: string, body: unknown) =>
+    method.toUpperCase() != "GET" &&
+    !/^\/?(api\/)?template$/.test(path) &&
+    (isNamed([path, body]) || WIDE.test(typeof body == "string" ? body : JSON.stringify(body ?? "")));
   const callWS: Hass["callWS"] = (msg) => (stops(msg) ? refuse() : h.callWS(msg));
   const sendWS = (msg: object) => void (stops(msg) || h.sendWS?.(msg));
   const callApi = <T>(method: string, path: string, ...rest: unknown[]) =>
-    method.toUpperCase() != "GET" && bad([path, ...rest])
-      ? refuse()
-      : (h.callApi as (...a: unknown[]) => Promise<T>)(method, path, ...rest);
-  const safe: Hass = { ...h, shield, callService, callWS, callApi, ...(h.sendWS && { sendWS }) };
+    barred(method, path, rest) ? refuse() : (h.callApi as (...a: unknown[]) => Promise<T>)(method, path, ...rest);
+  const callApiRaw = (method: string, path: string, ...rest: unknown[]) =>
+    barred(method, path, rest) ? refuse() : h.callApiRaw!(method, path, ...rest);
+  const fetchWithAuth = (path: string, init?: RequestInit) =>
+    barred(init?.method ?? "GET", path, init?.body) ? refuse() : h.fetchWithAuth!(path, init);
+  const safe: Hass = {
+    ...h,
+    shield,
+    callService,
+    callWS,
+    callApi,
+    ...(h.sendWS && { sendWS }),
+    ...(h.callApiRaw && { callApiRaw }),
+    ...(h.fetchWithAuth && { fetchWithAuth }),
+  };
   done.set(key, safe);
   return safe;
 }
@@ -105,12 +125,23 @@ export function protect(h: Hass | undefined, labels: string[] | undefined) {
 export function guard(box: HTMLElement, home: () => Hass | undefined) {
   const block = (e: Event) => {
     const h = home();
-    if (!h?.shield) return;
-    const all = JSON.stringify((e as CustomEvent).detail ?? "");
-    const named = (all.match(ENTITY) ?? []).map((id) => id.toLowerCase()).some((id) => h.states[id] && !free(h, id));
-    if (named || (e.type == "hass-action" && WIDE.test(all))) e.stopImmediatePropagation();
+    if (h?.shield && !allowed(h, e.type, (e as CustomEvent).detail)) e.stopImmediatePropagation();
   };
   for (const t of ["hass-action", "hass-more-info"]) box.addEventListener(t, block);
+}
+/** Only the action that runs counts, not what else its card could do. */
+export function allowed(h: Hass, type: string, detail: unknown): boolean {
+  const names = (x: unknown) =>
+    (JSON.stringify(x ?? "").match(ENTITY) ?? [])
+      .map((id) => id.toLowerCase())
+      .some((id) => h.states[id] && !free(h, id));
+  const d = detail as { action?: string; config?: Record<string, unknown> } | undefined;
+  if (type != "hass-action" || !d?.config || !d.action) return !names(detail);
+  const a = d.config[d.action + "_action"] as (Action & Target) | undefined;
+  if (["navigate", "url", "none"].includes(a?.action ?? "")) return true;
+  if (names([d.config.entity, d.config.entity_id, d.config.camera_image, a])) return false;
+  const service = a?.perform_action ?? a?.service;
+  return !service || !hits(h, service.split(".")[0]!, a!.data ?? {}, a!.service_data ?? {}, a!.target ?? {});
 }
 /** A list that is not understood must never mean that nothing is protected. */
 export function checkLabels(labels: unknown, card: string) {

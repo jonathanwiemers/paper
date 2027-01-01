@@ -139,7 +139,10 @@ export function periods(f: Frame) {
       }
     },
     start: () => choice.addEventListener("change", changed),
-    stop: () => choice.removeEventListener("change", changed),
+    stop() {
+      choice.removeEventListener("change", changed);
+      choice.set({ at: null });
+    },
   };
 }
 /** The hours of one day. The hour that comes twice when summer time ends is one hour here. */
