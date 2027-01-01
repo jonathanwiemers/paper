@@ -157,7 +157,7 @@ it("does not repeat a command after stop was pressed, even while the stop is on 
 describe("protected plugs", () => {
   const make = (more: Partial<Hass> = {}) => {
     const sent: [string, object, object][] = [];
-    const ids = ["switch.pc", "switch.lamp", "switch.strip", "switch.both", "script.x"];
+    const ids = ["switch.pc", "switch.lamp", "switch.strip", "switch.both", "script.x", "light.ceiling"];
     const states = Object.fromEntries(
       ids.map((id) => [id, { entity_id: id, state: "on", attributes: {} as Record<string, unknown> }]),
     );
@@ -252,6 +252,9 @@ describe("protected plugs", () => {
     await expect(
       safe.callWS({ type: "execute_script", sequence: [{ target: { entity_id: "switch.pc" } }] }),
     ).rejects.toThrow();
+    /* The service of an integration is not called like its entities. */
+    for (const target of [{ device_id: "d" }, { area_id: "office" }])
+      await expect(safe.callService("some_hub", "set_value", { value: false }, target)).rejects.toThrow();
     /* A room of lamps has nothing to do with its plugs. */
     await safe.callService("light", "turn_off", {}, { area_id: "office" });
     expect(sent).toHaveLength(1);

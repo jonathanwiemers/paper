@@ -48,13 +48,13 @@ const WIDE = /"(area|device|floor|label)_id"|"all"/;
 function hits(h: Hass, domain: string, ...targets: Target[]): boolean {
   const all = targets.some((t) => list(t.entity_id).includes("all"));
   if (!all && !targets.some((t) => t.device_id || t.area_id || t.floor_id || t.label_id)) return false;
-  /* light.turn_off for a room does not reach its plugs. */
-  return Object.keys(h.states)
-    .filter((id) => domain == "homeassistant" || id.startsWith(domain + "."))
-    .some((id) => {
-      const s = h.shield!(id);
-      return s === undefined || (s && (all || targets.some((t) => reaches(h, t, id))));
-    });
+  /* light.turn_off for a room does not reach its plugs. An integration has no entities of its own name, and may reach any. */
+  const ids = Object.keys(h.states);
+  const own = ids.filter((id) => id.startsWith(domain + "."));
+  return (domain == "homeassistant" || !own.length ? ids : own).some((id) => {
+    const s = h.shield!(id);
+    return s === undefined || (s && (all || targets.some((t) => reaches(h, t, id))));
+  });
 }
 
 const known = new WeakMap<Hass, Map<string, Hass>>();
