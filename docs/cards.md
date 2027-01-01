@@ -113,4 +113,6 @@ script:
 
 A card never claims that something worked. It shows what you asked for, waits until Home Assistant reports it, and says so when nothing answers within `timeout` seconds (default 10). A blind that stays silent is asked again after 5 and 15 seconds, unless it was moved in the meantime; a lock never is.
 
+Switches show this by themselves. In a popup the pane sinks in and a glint runs round it; on a board with lines light slides part of the way in behind the glass. They settle when the answer comes. The switch of a group waits only for what would turn the whole group on or off.
+
 Anything done to a lock except locking it asks first, in every card. In `paper-door-card` holding the key for about a second is the answer; letting go earlier does nothing. If the lock needs a code and Home Assistant has no default for it, Home Assistant asks for it. In `paper-watch-card`, the `tap_action` of a lock is used for opening; locking is always `lock.lock`.
