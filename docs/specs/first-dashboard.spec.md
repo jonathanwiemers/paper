@@ -79,7 +79,8 @@ All card names start with `paper-` and end with `-card`, which keeps them clear 
 1. **0.1.0**, one pull request: everything above. Installed through HACS, then a new dashboard is created next to the existing ones.
 2. **0.2.0**, one pull request: what the first day on real data showed. `kiosk: true` on the board covers the sidebar and the title bar, because Home Assistant has no setting that hides both. The board only lies above them and changes nothing in Home Assistant; while a dashboard is edited and on narrow screens it steps back. Numbers stay with their units, and days without times lose the empty column.
 3. **0.3.0**, one pull request: the board on lines, see [board-on-lines.spec.md](board-on-lines.spec.md).
-4. **0.4.0**: visual editors, room history, energy cost.
+4. **0.4.0**, one pull request: two switches of glass, see [glass-switches.spec.md](glass-switches.spec.md).
+5. **Later**: visual editors, room history, energy cost.
 
 ## Releases
 

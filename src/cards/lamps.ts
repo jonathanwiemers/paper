@@ -1,10 +1,11 @@
 import { nod } from "../kit/motion";
 import { beam, head, ic, sub } from "../kit/lines";
+import { tab, turn } from "../kit/tab";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, text, type Raw } from "../ha/html";
-import { canDim, isOn, level, setLamp } from "../ha/light";
+import { canDim, isOn, level, setLamp, switched, switching } from "../ha/light";
 import { slide } from "../ha/slide";
-import { away } from "../ha/types";
+import { away, type Hass } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Item {
@@ -77,16 +78,12 @@ class Lamps extends PaperCard<Config> {
             g.name
               ? sub(
                   g.name,
-                  g.all && g.items.some((x) => this.free(x.entity))
-                    ? html`<button
-                        type="button"
-                        class="toggle right"
-                        role="switch"
-                        data-group="${i}"
-                        aria-label="${this.say("allOf", { n: g.name })}"
-                      >
-                        <i></i>
-                      </button>`
+                  g.all && g.items.some((x) => this.hass?.shield?.(x.entity) !== true)
+                    ? html`<span class="v right">&nbsp;</span>${tab(
+                        "window",
+                        this.say("allOf", { n: g.name }),
+                        html`data-group="${i}"`,
+                      )}`
                     : "",
                 )
               : ""
@@ -112,7 +109,9 @@ class Lamps extends PaperCard<Config> {
     return [...l.filter((i) => this.#dims(i)), ...l.filter((i) => !this.#dims(i))];
   }
   #shapeNow() {
-    return this.#items.map((i) => `${this.#dims(i)}${this.free(i.entity)}${this.name(i.entity, i.name)}`).join();
+    return this.#items
+      .map((i) => `${this.#dims(i)}${this.hass?.shield?.(i.entity)}${this.name(i.entity, i.name)}`)
+      .join();
   }
   #key(i: Item): Raw {
     const n = this.hass ? this.name(i.entity, i.name) : (i.name ?? "\u00a0");
@@ -134,16 +133,21 @@ class Lamps extends PaperCard<Config> {
   #ready(l: Item[]) {
     return l.map((i) => i.entity).filter((id) => this.free(id) && !away(this.state(id)));
   }
+  /** A lamp that is there already gets no command. If it kept silent before, that no longer matters. */
+  #all(h: Hass, ids: string[], on: boolean) {
+    for (const id of ids)
+      if (this.#on(id) != on) void setLamp(h, id, on);
+      else if (wishes.get(id)?.phase == "failed") wishes.drop(id);
+  }
   #click(t: Element) {
     const b = t.closest<HTMLElement>("button");
     const h = this.hass;
     if (!b || !h) return;
-    if (b.matches(".off")) for (const id of this.#ready(this.#items)) if (this.#on(id)) void setLamp(h, id, false);
+    if (b.matches(".off")) this.#all(h, this.#ready(this.#items), false);
     const { group, lamp } = b.dataset;
     if (group) {
       const ids = this.#ready(this.#groups[+group]!.items);
-      const on = !ids.some((id) => this.#on(id));
-      for (const id of ids) if (this.#on(id) != on) void setLamp(h, id, on);
+      this.#all(h, ids, !switched(h, ids).wanted);
     }
     if (lamp && this.free(lamp) && !away(this.state(lamp))) {
       nod(b.querySelector(".ic"));
@@ -188,8 +192,10 @@ class Lamps extends PaperCard<Config> {
     }
     for (const b of this.box.querySelectorAll<HTMLButtonElement>("[data-group]")) {
       const ids = this.#ready(this.#groups[+b.dataset.group!]!.items);
-      b.disabled = wait || !ids.length;
-      b.setAttribute("aria-checked", String(ids.some((id) => isOn(this.state(id)))));
+      const now = switched(this.hass, ids);
+      const word = switching(now);
+      turn(b, { ...now, gone: !wait && !ids.length, locked: wait });
+      text(b.previousElementSibling!, word ? this.say(word) : "\u00a0");
     }
     const n = this.#items.filter((i) => isOn(this.state(i.entity))).length;
     text(this.$(".count"), n ? this.say("onCount", { n }) : "\u00a0");

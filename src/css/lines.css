@@ -118,8 +118,7 @@
 }
 /* Felt as high as the line. */
 .k::before,
-.sg button::before,
-.toggle::before {
+.sg button::before {
   content: "";
   position: absolute;
   inset: calc((var(--small) - var(--line)) / 2) calc(var(--gapless) * -1);
@@ -196,46 +195,6 @@
   padding: 0 var(--near);
 }
 
-/* Small switch, for a group */
-.toggle {
-  position: relative;
-  display: block;
-  flex: none;
-  width: var(--thumb);
-  height: calc(var(--bead) + var(--tuck));
-  border-radius: var(--round);
-  background: var(--deep);
-  box-shadow: inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 3px rgb(var(--shc) / calc(var(--sha) * 1.5));
-  transition:
-    background var(--turn),
-    box-shadow var(--turn);
-}
-.toggle::before {
-  inset: calc((var(--bead) + var(--tuck) - var(--line)) / 2) 0;
-}
-.toggle i {
-  position: absolute;
-  left: calc(var(--tuck) / 2);
-  top: calc(var(--tuck) / 2);
-  width: var(--bead);
-  height: var(--bead);
-  border-radius: var(--round);
-  background: linear-gradient(var(--ang), var(--part), var(--partlo));
-  box-shadow:
-    0 0 0 0.5px rgb(var(--shc) / 0.3),
-    calc(var(--sx) * 1.5px) calc(var(--sy) * 2px) 4px rgb(var(--shc) / calc(var(--sha) * 2));
-  transition: translate var(--bounce) var(--spring);
-}
-.toggle[aria-checked="true"] {
-  background: linear-gradient(90deg, #ffe3a6, var(--lit2));
-  box-shadow:
-    0 0 16px rgb(255 196 110 / calc(var(--glow) * 0.7)),
-    inset 1px 1px 2px rgb(120 70 10/0.35);
-}
-.toggle[aria-checked="true"] i {
-  translate: calc(var(--thumb) - var(--bead) - var(--tuck)) 0;
-}
-
 /* Keys on a grid: three to a line, or two */
 .three,
 .twice {
@@ -277,7 +236,7 @@
 }
 .lk[data-on] {
   color: var(--onlit);
-  background: radial-gradient(130% 160% at 40% 80%, #fff 0, #fff1c9 30%, #ffdf9c 70%, var(--lit2) 130%);
+  background: radial-gradient(130% 160% at 40% 80%, #fff 0, var(--warm) 30%, var(--warm2) 70%, var(--lit2) 130%);
   box-shadow:
     0 0 18px rgb(255 196 120 / calc(var(--glow) * 0.6)),
     0 1px 3px rgb(var(--shc) / var(--sha));

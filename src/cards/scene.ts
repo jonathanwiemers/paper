@@ -1,12 +1,13 @@
 import { icon } from "../kit/icons";
 import { last, nod } from "../kit/motion";
+import { tab, turn } from "../kit/tab";
 import { fire } from "../ha/act";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, raw, text } from "../ha/html";
-import { isOn, setLamp } from "../ha/light";
+import { isOn, setLamp, switched, switching } from "../ha/light";
 import { openPane, type Pane } from "../ha/pane";
 import { startScene } from "../ha/scene";
-import { GONE } from "../ha/types";
+import { away } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Config {
@@ -58,16 +59,16 @@ class Scene extends PaperCard<Config> {
             const n = this.name(x.entity, x.name);
             return html`<div class="item" data-id="${x.entity}">
               ${raw(icon(x.icon ?? "bulb"))}<b class="n">${n}</b><span class="v"></span
-              ><button type="button" class="tab" role="switch" aria-label="${n}"><i></i></button>
+              >${tab("press", n)}
             </div>`.s;
           })
           .join("");
         body.onclick = (ev) => {
           const row = (ev.target as Element).closest(".tab")?.parentElement;
           const e = this.state(row?.dataset.id);
-          if (!row || !e || !this.hass) return;
+          if (!row || !e || !this.hass || away(e) || !this.free(e.entity_id)) return;
           nod(row.querySelector(".ic"));
-          void setLamp(this.hass, e.entity_id, !isOn(e));
+          void setLamp(this.hass, e.entity_id, !switched(this.hass, [e.entity_id]).wanted);
         };
       },
       keys: [
@@ -135,12 +136,16 @@ class Scene extends PaperCard<Config> {
                 : (c.name ?? "\u00a0"),
     );
     if (!this.#pane?.open) return;
+    this.#pane.offline(!this.hass?.connected);
     for (const row of this.#pane.body.querySelectorAll<HTMLElement>(".item")) {
       const s = this.state(row.dataset.id);
-      const on = isOn(s);
-      row.toggleAttribute("data-on", on);
-      row.querySelector(".tab")!.setAttribute("aria-checked", String(on));
-      text(row.querySelector(".v")!, !s || GONE.has(s.state) ? this.say("gone") : this.say(on ? "yes" : "no"));
+      const now = switched(this.hass, [row.dataset.id!]);
+      const gone = away(s);
+      row.toggleAttribute("data-on", now.on);
+      const b = row.querySelector<HTMLButtonElement>(".tab")!;
+      turn(b, { ...now, gone });
+      b.hidden = !this.free(row.dataset.id!);
+      text(row.querySelector(".v")!, this.say(gone ? "gone" : (switching(now) ?? (now.on ? "yes" : "no"))));
     }
   }
 }

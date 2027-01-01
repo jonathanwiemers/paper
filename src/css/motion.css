@@ -61,7 +61,7 @@
   animation: fill var(--pour) var(--ease) both;
 }
 .pour.drain {
-  background: radial-gradient(130% 105% at 62% 76%, #fff 0, #fff6da 22%, #ffdf9c 60%, var(--lit2) 120%);
+  background: radial-gradient(130% 105% at 62% 76%, #fff 0, #fff6da 22%, var(--warm2) 60%, var(--lit2) 120%);
   -webkit-mask: radial-gradient(
     circle at var(--x) var(--y),
     #000 var(--paper-r),
@@ -105,7 +105,7 @@
     130% 105% at calc(18% + var(--paper-b) * 64%) 76%,
     #fff 0,
     #fff6da calc(8% + var(--paper-b) * 22%),
-    #ffdf9c calc(38% + var(--paper-b) * 34%),
+    var(--warm2) calc(38% + var(--paper-b) * 34%),
     var(--lit2) calc(88% + var(--paper-b) * 50%)
   );
   box-shadow:

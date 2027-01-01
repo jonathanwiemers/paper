@@ -89,6 +89,8 @@
   --alert: #a81f26;
   /* Stock: does not change with the light. */
   --lit: #fff0c4;
+  --warm: #fff1c9;
+  --warm2: #ffdf9c;
   --lit2: #ffc27d;
   --onlit: #2b2113;
   --onlit2: #594521;

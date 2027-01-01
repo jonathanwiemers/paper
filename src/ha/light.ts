@@ -29,3 +29,24 @@ export function setLamp(h: Hass, id: string, goal: boolean | number, ms?: number
         : h.callService("homeassistant", on ? "turn_on" : "turn_off", {}, { entity_id: id }),
   });
 }
+
+/** What a switch for one or more lamps shows: the truth, whether the opposite was asked, and whether nobody answered. */
+export function switched(h: Hass | undefined, ids: string[]) {
+  const is = (id: string) => isOn(h?.states[id]);
+  const silent = (id: string, goal: boolean) => {
+    const w = wishes.get(id);
+    return w?.phase == "failed" && !!w.goal == goal;
+  };
+  const on = ids.some(is);
+  const wanted = ids.some((id) => {
+    const w = wishes.get(id);
+    return w && w.phase != "failed" ? !!w.goal : is(id);
+  });
+  const wait = wanted != on;
+  const fail = !wait && (on ? ids.filter(is).every((id) => silent(id, false)) : ids.some((id) => silent(id, true)));
+  return { on, wanted, wait, fail };
+}
+export type Switched = ReturnType<typeof switched>;
+/** The same in a word, or nothing while there is nothing to add to on and off. */
+export const switching = (s: Switched) =>
+  s.fail ? "silent" : s.wait ? (s.wanted ? "turningOn" : "turningOff") : undefined;
