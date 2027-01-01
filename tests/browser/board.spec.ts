@@ -129,9 +129,9 @@ test("blinds of a group move, show where they are, and stop", async ({ page }) =
   await blind.getByRole("tab", { name: "Cellar" }).click();
   await blind.getByRole("button", { name: "Down" }).click();
   await expect(blind.locator(".row .v")).toHaveText("Sent");
-  await expect(blind.locator(".row .v")).toHaveText(/^Closing, \d+ %$/);
+  await expect(blind.locator(".row .v")).toHaveText(/^Closing, \d+\s%$/);
   await blind.getByRole("button", { name: "Stop" }).click();
-  await expect(blind.locator(".row .v")).toHaveText(/^\d+ % open$|^Open$/);
+  await expect(blind.locator(".row .v")).toHaveText(/^\d+\s% open$|^Open$/);
   const calls = await page.evaluate(() => home.calls);
   expect(calls.map((c) => c.service)).toEqual(["cover.close_cover", "cover.stop_cover"]);
   expect(calls[0]!.target).toEqual({ entity_id: ["cover.laundry"] });
@@ -310,6 +310,46 @@ test("a changed configuration is used at once", async ({ page }) => {
     weather,
   );
   await expect(page.locator("#alone .fc")).toContainText("°");
+});
+
+test("a kiosk covers the bars, and gives them back for editing and on phones", async ({ page }) => {
+  await open(page);
+  /* The same places and layers as the title bar and the sidebar of Home Assistant. */
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<div style="height:56px"></div>
+       <div id="title" style="position:fixed;inset:0 0 auto 0;height:56px;z-index:4"></div>
+       <div id="side" style="position:fixed;inset:0 auto 0 0;width:200px;z-index:6"></div>`,
+    );
+    document.body.style.paddingLeft = "200px";
+  });
+  const set = (kiosk: boolean, preview = false) =>
+    page.evaluate(
+      ([kiosk, preview]) => {
+        const b = document.querySelector("paper-board-card") as any;
+        b.setConfig({ type: "custom:paper-board-card", kiosk, columns: [{ cards: [] }] });
+        b.preview = preview;
+      },
+      [kiosk, preview] as const,
+    );
+  const top = () =>
+    page.evaluate(() => [
+      document.elementFromPoint(600, 20)?.id || document.elementFromPoint(600, 20)?.localName,
+      document.elementFromPoint(20, 400)?.id || document.elementFromPoint(20, 400)?.localName,
+    ]);
+  const board = ["paper-board-card", "paper-board-card"];
+  await set(false);
+  await expect.poll(top).toEqual(["title", "side"]);
+  await set(true);
+  await expect.poll(top).toEqual(board);
+  const size = page.viewportSize()!;
+  expect(await page.locator("paper-board-card").boundingBox()).toEqual({ x: 0, y: 0, ...size });
+  await set(true, true);
+  await expect.poll(top).toEqual(["title", "side"]);
+  await set(true);
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect.poll(async () => (await top())[1]).toBe("side");
 });
 
 test("a lamp that does not know its state can still be switched", async ({ page }) => {

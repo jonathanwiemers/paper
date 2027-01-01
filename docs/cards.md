@@ -39,6 +39,8 @@ views:
 
 `grow: true` gives a card the free height of its column, `row` puts cards side by side, and `wave: false` on the board turns off the wave of a scene. Any other card of Home Assistant can be on the board as well.
 
+`kiosk: true` on the board fills the whole screen and covers the sidebar and the title bar, for a tablet on the wall. To edit such a dashboard, add `?edit=1` to its address. On narrow screens the bars stay, so a phone can still navigate.
+
 ## Cards
 
 Every card also works in a normal view. **Bold** options are required. Hold a control to open the details of Home Assistant.

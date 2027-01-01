@@ -9,6 +9,9 @@
   --room: 32px;
   --group: 52px;
   --page: 84px;
+  /* A whole screen: the sheet, or what the tablet keeps for its own bars. */
+  --top: max(var(--sheet), var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  --bottom: max(var(--sheet), var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   /* Corners: an inner corner is the outer one minus the padding between them (32 - 20 = 12). */
   --corner: 32px;
   --inner: 12px;
