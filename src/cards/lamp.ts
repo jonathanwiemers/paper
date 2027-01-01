@@ -36,7 +36,7 @@ class Lamp extends PaperCard<Config> {
   }
   protected build() {
     const { entity, icon: ic, slider } = this.config;
-    this.#dim = slider !== false && canDim(this.state(entity));
+    this.#dim = slider !== false && canDim(this.state(entity)) && (!this.hass || this.free(entity));
     const inner = html`${raw(icon(ic ?? "bulb"))}<b class="n"></b><span class="v"></span>`;
     this.put(
       this.#dim
@@ -58,7 +58,7 @@ class Lamp extends PaperCard<Config> {
   #toggle() {
     const { entity, tap_action: a } = this.config;
     const e = this.state(entity);
-    if (!this.hass || !e || away(e)) return;
+    if (!this.hass || !e || away(e) || !this.free(entity)) return;
     const wish = wishes.get(entity);
     /* A second tap while waiting means: I changed my mind. */
     const on = wish && wish.phase != "failed" && typeof wish.goal == "boolean" ? !wish.goal : !isOn(e);
@@ -88,7 +88,8 @@ class Lamp extends PaperCard<Config> {
     const { entity, name, slider } = this.config;
     const e = this.state(entity);
     /* A lamp that was unreachable while loading may turn out to be dimmable. */
-    if (slider !== false && !this.#dim && canDim(e)) this.build();
+    if (slider !== false && !this.#dim && canDim(e) && this.free(entity)) this.build();
+    else if (this.#dim && this.hass && !this.free(entity)) this.build();
     const wish = wishes.get(entity);
     const on = isOn(e);
     const box = this.$(".lamp");
@@ -97,6 +98,7 @@ class Lamp extends PaperCard<Config> {
     box.toggleAttribute("data-wait", !!wish && wish.phase != "failed");
     box.toggleAttribute("data-fail", wish?.phase == "failed");
     box.classList.toggle("gone", gone);
+    this.$<HTMLButtonElement>("button").disabled = !!this.hass && !this.free(entity);
     this.$("button").setAttribute("aria-pressed", String(on));
     text(this.$(".n"), this.hass ? this.name(entity, name) : (name ?? "\u00a0"));
     text(this.$(".v"), this.#words());

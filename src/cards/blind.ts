@@ -6,6 +6,7 @@ import { card, needs, PaperCard } from "../ha/card";
 import { blindOf, moveBlinds, stopBlinds, sumUp, type One } from "../ha/blind";
 import { html, put, raw, text } from "../ha/html";
 import { openPane, type Pane } from "../ha/pane";
+import { BlindLines, type Airing } from "./blind-lines";
 
 interface Item {
   entity: string;
@@ -22,6 +23,10 @@ interface Config {
   groups?: Group[];
   /** Seconds without any movement until a blind counts as silent. */
   timeout?: number;
+  /** On lines: the height of the middle key. */
+  favourite?: number;
+  /** On lines: keys that open a blind and let Home Assistant close it again. */
+  airing?: Airing[];
 }
 const items = (l: (string | Item)[] = []): Item[] => l.map((e) => (typeof e == "string" ? { entity: e } : e));
 
@@ -29,6 +34,7 @@ class Blind extends PaperCard<Config> {
   #groups: { name: string; items: Item[] }[] = [];
   #sel = 0;
   #view?: BlindView;
+  #rowsOf?: BlindLines;
   #pane?: Pane;
   #aim = new Map<string, number>();
 
@@ -45,9 +51,13 @@ class Blind extends PaperCard<Config> {
       ok(c.entities) || (ok(c.groups) && c.groups!.every((g) => g.name && ok(g.entities))),
       "paper-blind-card needs entities, or groups with name and entities",
     );
+    needs(
+      (c.airing ?? []).every((a) => a.entity && a.name && a.script && a.timer),
+      "airing in paper-blind-card needs entity, name, script and timer",
+    );
   }
   protected uses() {
-    return this.#all.map((i) => i.entity);
+    return [...this.#all.map((i) => i.entity), ...(this.config.airing ?? []).flatMap((a) => [a.script, a.timer])];
   }
   get #all() {
     return this.#groups[0]?.items ?? [];
@@ -61,6 +71,24 @@ class Blind extends PaperCard<Config> {
     const all = c.entities ? items(c.entities) : groups.flatMap((g) => g.items);
     this.#groups = [{ name: this.say("all"), items: all }, ...groups];
     this.#sel = Math.min(this.#sel, this.#groups.length - 1);
+    this.#rowsOf?.stop();
+    this.#rowsOf = undefined;
+    if (this.lines) {
+      const name = (i: Item) => ({ entity: i.entity, name: this.name(i.entity, i.name) });
+      this.#rowsOf = new BlindLines(this.box, {
+        title: c.name ?? this.say("blinds"),
+        groups: (c.entities || !groups.length ? [{ name: "", items: all }] : groups).map((g) => ({
+          name: g.name,
+          items: g.items.map(name),
+        })),
+        airing: c.airing ?? [],
+        favourite: Math.round(Number(c.favourite ?? 70)),
+        ms: this.#ms,
+        say: this.say,
+        hass: () => this.hass,
+      });
+      return;
+    }
     const single = all.length == 1;
     this.put(
       html`<div class="s blinds">
@@ -148,6 +176,7 @@ class Blind extends PaperCard<Config> {
     this.#rows();
   }
   protected stop() {
+    this.#rowsOf?.stop();
     this.#pane?.close();
   }
   #rows() {
@@ -186,6 +215,7 @@ class Blind extends PaperCard<Config> {
     return n == 0 ? this.say("closed") : n == 100 ? this.say("open") : this.say("partly", { n });
   }
   protected update() {
+    if (this.#rowsOf) return this.#rowsOf.draw();
     const all = this.#groups[this.#sel]!.items;
     if (!this.hass) {
       this.#view!.draw({ pos: 0, goal: 0, busy: true });

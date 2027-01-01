@@ -20,12 +20,23 @@
   .grip,
   .disc,
   .tap::before,
+  .k,
+  .sg,
+  .sg button,
+  .toggle,
+  .toggle i,
+  .hold .sure,
+  .badge,
+  .knob,
+  .bolt,
   .wave::before {
     corner-shape: round !important;
   }
   .s::after,
   .g::after,
-  .lamp::before {
+  .lamp::before,
+  .k::after,
+  .k::before {
     corner-shape: inherit !important;
   }
 }

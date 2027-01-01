@@ -1,3 +1,4 @@
+import { beam, head } from "../kit/lines";
 import { nf } from "../kit/num";
 import { card, needs, PaperCard } from "../ha/card";
 import { area, line, resample, scale, type Point } from "../ha/chart";
@@ -42,13 +43,19 @@ class Energy extends PaperCard<Config> {
     return [c.home, c.solar, c.battery, c.grid, c.home_today, c.solar_today, c.grid_today, c.battery_level];
   }
   protected build() {
+    const plot = html`<div class="plot"><svg role="img" aria-label="${this.say("energyLabel")}"></svg></div>`;
     this.put(
-      html`<div class="s stack ridge energy">
-        <b class="n">${this.config.name ?? this.say("energy")}</b>
-        <div class="now4"></div>
-        <div class="plot"><svg role="img" aria-label="${this.say("energyLabel")}"></svg></div>
-        <i class="beam"></i>
-      </div>`,
+      this.lines
+        ? html`<div class="ridge energy">
+            ${head(this.config.name ?? this.say("power"))}
+            <div class="flows"></div>
+            ${plot}${beam}
+          </div>`
+        : html`<div class="s stack ridge energy">
+            <b class="n">${this.config.name ?? this.say("energy")}</b>
+            <div class="now4"></div>
+            ${plot}${beam}
+          </div>`,
     );
     this.#size.disconnect();
     this.#size.observe(this.$(".plot"));
@@ -129,7 +136,9 @@ class Energy extends PaperCard<Config> {
     const today = (id?: string) => {
       const v = num(this.state(id));
       const unit = this.state(id)?.attributes.unit_of_measurement;
-      return v == null ? "" : this.say("kwhToday", { n: nf(unit == "Wh" ? v / 1000 : v, 1, this.locale) });
+      return v == null
+        ? ""
+        : this.say(this.lines ? "todayKwh" : "kwhToday", { n: nf(unit == "Wh" ? v / 1000 : v, 1, this.locale) });
     };
     const bat = this.#kw("battery");
     const grid = this.#kw("grid");
@@ -141,30 +150,50 @@ class Energy extends PaperCard<Config> {
     if (c.battery)
       cells.push([
         COLOR.battery,
-        this.say(still ? "idle" : bat > 0 ? "charging" : "discharging"),
+        this.say(this.lines ? "store" : still ? "idle" : bat > 0 ? "charging" : "discharging"),
         bat,
-        soc == null ? "" : this.say("full", { n: Math.round(soc) }),
+        this.lines
+          ? [still ? "" : this.say(bat > 0 ? "loads" : "gives"), soc == null ? "" : Math.round(soc) + "\u202f%"]
+              .filter(Boolean)
+              .join(", ")
+          : soc == null
+            ? ""
+            : this.say("full", { n: Math.round(soc) }),
       ]);
     if (c.grid)
       cells.push([
         "",
         this.say("grid"),
         grid,
-        grid != null && grid < -0.05 ? this.say("feeding") : today(c.grid_today),
+        grid != null && grid < -0.05 ? this.say(this.lines ? "feeds" : "feeding") : today(c.grid_today),
       ]);
     const empty = !this.hass;
-    put(
-      this.$(".now4"),
-      html`${cells.map(
-        ([color, name, v, more]) =>
-          html`<div>
+    if (this.lines)
+      put(
+        this.$(".flows"),
+        html`${cells.map(
+          ([color, name, v, more]) =>
+            html`<div class="line power">
+              ${raw(`<i style="${color ? `--m:var(${color})` : ""}"></i>`)}<b class="n">${name}</b
+              >${empty || more ? html`<span class="v">${empty ? "" : more}</span>` : ""}<strong class="fig"
+                >${empty ? "" : k(v)}</strong
+              >
+            </div>`,
+        )}`,
+      );
+    else
+      put(
+        this.$(".now4"),
+        html`${cells.map(
+          ([color, name, v, more]) =>
+            html`<div>
             <b class="n">${color ? raw(`<i style="--m:var(${color})"></i>`) : ""}${name}</b
             ><strong class="fig">${empty ? "" : k(v)}</strong
             >${empty || more ? html`<span class="v" style="--w:6.4em">${empty ? "" : more}</span>` : ""}
           </div>`,
-      )}`,
-    );
-    this.$(".now4").style.setProperty("--n", String(cells.length));
+        )}`,
+      );
+    if (!this.lines) this.$(".now4").style.setProperty("--n", String(cells.length));
     this.$(".plot").setAttribute("aria-busy", String(!this.#past));
     this.#plot();
   }

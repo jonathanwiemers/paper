@@ -42,7 +42,7 @@ class Tile extends PaperCard<Config> {
       </button>`,
     );
     this.$("button").onclick = () => {
-      if (!this.hass) return;
+      if (!this.hass || !this.free(c.entity)) return;
       nod(this.$(".ic"));
       const a = c.tap_action ?? { action: TOGGLES.has(c.entity.split(".")[0]!) ? "toggle" : "more-info" };
       if (a.action == "more-info") return moreInfo(this, c.entity);

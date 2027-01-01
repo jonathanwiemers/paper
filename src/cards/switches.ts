@@ -68,7 +68,7 @@ class Switches extends PaperCard<Config> {
         body.onclick = (ev) => {
           const row = (ev.target as Element).closest(".tab")?.parentElement;
           const e = this.state(row?.dataset.id);
-          if (!row || !e || !this.hass || away(e)) return;
+          if (!row || !e || !this.hass || away(e) || !this.free(e.entity_id)) return;
           nod(row.querySelector(".ic"));
           const wish = wishes.get(e.entity_id);
           void setLamp(this.hass, e.entity_id, wish && wish.phase != "failed" ? !wish.goal : !isOn(e));
@@ -79,7 +79,7 @@ class Switches extends PaperCard<Config> {
           this.say("allOff"),
           () =>
             this.#list
-              .filter((i) => isOn(this.state(i.entity)))
+              .filter((i) => isOn(this.state(i.entity)) && this.free(i.entity))
               .forEach((i, n) => setTimeout(() => this.hass && setLamp(this.hass, i.entity, false), n * 45)),
         ],
         [this.say("close"), null],
@@ -102,6 +102,7 @@ class Switches extends PaperCard<Config> {
       const tab = row.querySelector<HTMLButtonElement>(".tab")!;
       tab.setAttribute("aria-checked", String(isOn(e)));
       tab.disabled = gone;
+      tab.hidden = !this.free(row.dataset.id!);
       text(
         row.querySelector(".v")!,
         wish?.phase == "failed"
