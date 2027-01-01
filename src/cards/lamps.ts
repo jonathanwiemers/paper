@@ -5,7 +5,7 @@ import { card, needs, PaperCard } from "../ha/card";
 import { html, text, type Raw } from "../ha/html";
 import { canDim, isOn, level, setLamp, switched, switching } from "../ha/light";
 import { slide } from "../ha/slide";
-import { away } from "../ha/types";
+import { away, type Hass } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Item {
@@ -109,7 +109,9 @@ class Lamps extends PaperCard<Config> {
     return [...l.filter((i) => this.#dims(i)), ...l.filter((i) => !this.#dims(i))];
   }
   #shapeNow() {
-    return this.#items.map((i) => `${this.#dims(i)}${this.free(i.entity)}${this.name(i.entity, i.name)}`).join();
+    return this.#items
+      .map((i) => `${this.#dims(i)}${this.hass?.shield?.(i.entity)}${this.name(i.entity, i.name)}`)
+      .join();
   }
   #key(i: Item): Raw {
     const n = this.hass ? this.name(i.entity, i.name) : (i.name ?? "\u00a0");
@@ -131,16 +133,21 @@ class Lamps extends PaperCard<Config> {
   #ready(l: Item[]) {
     return l.map((i) => i.entity).filter((id) => this.free(id) && !away(this.state(id)));
   }
+  /** A lamp that is there already gets no command. If it kept silent before, that no longer matters. */
+  #all(h: Hass, ids: string[], on: boolean) {
+    for (const id of ids)
+      if (this.#on(id) != on) void setLamp(h, id, on);
+      else if (wishes.get(id)?.phase == "failed") wishes.drop(id);
+  }
   #click(t: Element) {
     const b = t.closest<HTMLElement>("button");
     const h = this.hass;
     if (!b || !h) return;
-    if (b.matches(".off")) for (const id of this.#ready(this.#items)) if (this.#on(id)) void setLamp(h, id, false);
+    if (b.matches(".off")) this.#all(h, this.#ready(this.#items), false);
     const { group, lamp } = b.dataset;
     if (group) {
       const ids = this.#ready(this.#groups[+group]!.items);
-      const on = !switched(h, ids).wanted;
-      for (const id of ids) if (this.#on(id) != on) void setLamp(h, id, on);
+      this.#all(h, ids, !switched(h, ids).wanted);
     }
     if (lamp && this.free(lamp) && !away(this.state(lamp))) {
       nod(b.querySelector(".ic"));

@@ -230,6 +230,19 @@ test("a switch in a popup waits, says when nobody answers, and can be tried agai
   await expect(pane.getByRole("switch", { name: "Porch" })).toBeDisabled();
 });
 
+test("an open popup cannot be used without a connection", async ({ page }) => {
+  await open(page);
+  await page.locator("paper-scene-card button").click();
+  const choice = page.getByRole("dialog").locator('.tab[aria-label="All plugs off"]');
+  await page.evaluate(() => home.set({}, { connected: false }));
+  await choice.click({ force: true });
+  await expect(choice).not.toHaveAttribute("data-wait");
+  expect(await page.evaluate(() => home.calls.length)).toBe(0);
+  await page.evaluate(() => home.set({}, { connected: true }));
+  await choice.click();
+  await expect(choice).toBeChecked();
+});
+
 test("a second tap on a choice that waits takes it back", async ({ page }) => {
   await open(page);
   await page.evaluate(() => void home.deaf.add("input_boolean.plugs_off"));

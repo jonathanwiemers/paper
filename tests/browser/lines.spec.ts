@@ -184,6 +184,50 @@ test("the switch of a group waits for its lamps, and only for what would change 
   await expect(row).not.toContainText("No answer");
 });
 
+test("a lamp that kept silent is forgotten once its group was switched off", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  const lamps = page.locator("paper-lamps-card");
+  const group = lamps.getByRole("switch", { name: "Living room, all" });
+  await group.click();
+  await page.clock.runFor(1_000);
+  await page.evaluate(() => void home.deaf.add("switch.tv"));
+  await group.click();
+  await page.clock.runFor(11_000);
+  await expect(group).toBeChecked();
+  await expect(lamps.getByRole("button", { name: "TV lamp" })).toHaveAttribute("data-fail");
+  await group.click();
+  await page.clock.runFor(1_000);
+  await expect(group).not.toBeChecked();
+  await expect(group).not.toHaveAttribute("data-fail");
+});
+
+test("no switch glows without a connection", async ({ page }) => {
+  await open(page);
+  const group = page.locator("paper-lamps-card").getByRole("switch", { name: "Living room, all" });
+  await expect(group).toHaveCSS("box-shadow", /255, 196, 120|255 196 120/);
+  await page.evaluate(() => home.set({}, { connected: false }));
+  await expect(group).not.toHaveCSS("box-shadow", /255, 196, 120|255 196 120/);
+});
+
+test("no switch is left when the labels arrive and every lamp is protected", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const e = document.createElement("paper-lamps-card") as any;
+    e.id = "alone";
+    e.setConfig({ groups: [{ name: "Cold", entities: ["switch.freezer"] }] });
+    document.body.append(e);
+    e.hass = { ...home.hass, shield: () => undefined };
+  });
+  const group = page.locator("#alone").getByRole("switch");
+  await expect(group).toBeDisabled();
+  await page.evaluate(() => {
+    const h = home.hass;
+    (document.querySelector("#alone") as any).hass = { ...h, entities: { ...h.entities }, shield: () => true };
+  });
+  await expect(group).toHaveCount(0);
+});
+
 test("a protected plug shows its state, has no key, and nothing switches it", async ({ page }) => {
   await open(page);
   const lamps = page.locator("paper-lamps-card");

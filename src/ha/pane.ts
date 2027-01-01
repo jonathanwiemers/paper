@@ -6,6 +6,8 @@ import { sheets } from "./style";
 export interface Pane {
   readonly body: HTMLElement;
   readonly open: boolean;
+  /** Without a connection the body shows its last values and cannot be used. */
+  offline(off: boolean): void;
   close(): void;
 }
 export interface PaneOptions {
@@ -42,6 +44,10 @@ export function openPane(o: PaneOptions): Pane {
     body,
     get open() {
       return open;
+    },
+    offline(off) {
+      body.toggleAttribute("data-off", off);
+      body.inert = off;
     },
     close() {
       if (!open) return;

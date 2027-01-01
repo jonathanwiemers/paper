@@ -136,12 +136,15 @@ class Scene extends PaperCard<Config> {
                 : (c.name ?? "\u00a0"),
     );
     if (!this.#pane?.open) return;
+    this.#pane.offline(!this.hass?.connected);
     for (const row of this.#pane.body.querySelectorAll<HTMLElement>(".item")) {
       const s = this.state(row.dataset.id);
       const now = switched(this.hass, [row.dataset.id!]);
       const gone = away(s);
       row.toggleAttribute("data-on", now.on);
-      turn(row.querySelector<HTMLButtonElement>(".tab")!, { ...now, gone, locked: !this.free(row.dataset.id!) });
+      const b = row.querySelector<HTMLButtonElement>(".tab")!;
+      turn(b, { ...now, gone });
+      b.hidden = !this.free(row.dataset.id!);
       text(row.querySelector(".v")!, this.say(gone ? "gone" : (switching(now) ?? (now.on ? "yes" : "no"))));
     }
   }

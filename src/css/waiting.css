@@ -180,7 +180,8 @@
   --fill: rgb(255 255 255/0.6);
   --fill2: rgb(255 255 255/0.6);
 }
-[data-off] .tab:not(.gone) {
+/* As strong as the rule for a lit window, which would glow otherwise. */
+[data-off] .tab[aria-checked]:not(.gone) {
   background: var(--grain), var(--deep);
   box-shadow: 0 0 0 0.5px rgb(var(--shc) / calc(var(--sha) * 0.9));
 }

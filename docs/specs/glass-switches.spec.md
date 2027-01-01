@@ -34,9 +34,9 @@ Both carry the same mark: a ring when off, a bar when on. So the state never dep
 | No answer | Back to what is true, with a red dotted edge and the words "No answer" |
 | Not reachable | Dashed outline, empty |
 | Loading | An empty slot. The light that crosses the sheet passes over it |
-| No connection | Flat and matt, without a glow |
+| No connection | Flat and matt, without a glow. An open popup cannot be used |
 
-**Groups.** A group is on while one of its lamps is on. Its switch waits only while the wishes of its lamps would change that. Switching one lamp of several does not move it. It shows "no answer" when the group kept its state because lamps did not answer. The word stands beside the switch.
+**Groups.** A group is on while one of its lamps is on. Its switch waits only while the wishes of its lamps would change that. Switching one lamp of several does not move it. It shows "no answer" when the group kept its state because lamps did not answer, until the next command for the group succeeds. The word stands beside the switch.
 
 **Changed mind.** A tap while it waits asks for the opposite, as lamps already do. This now also holds for the choices of a scene.
 

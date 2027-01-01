@@ -93,6 +93,7 @@ class Switches extends PaperCard<Config> {
     const n = this.#list.filter((i) => isOn(this.state(i.entity))).length;
     text(this.$(".v"), this.hass ? this.say("onCount", { n }) : "");
     if (!this.#pane?.open) return;
+    this.#pane.offline(!this.hass?.connected);
     for (const row of this.#pane.body.querySelectorAll<HTMLElement>(".item")) {
       const e = this.state(row.dataset.id);
       const gone = away(e);
