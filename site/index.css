@@ -1,0 +1,112 @@
+/* Only the layout of this page. Everything else is the design system itself. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-size: var(--f17);
+  line-height: 1.5;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--grain), radial-gradient(90% 110% at var(--sunx) var(--suny), rgb(var(--halo)), transparent),
+    linear-gradient(var(--ang), var(--sk1), var(--sk2) 48%, var(--sk3));
+}
+header,
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--group) var(--room);
+}
+h1 {
+  margin: 0;
+  font-size: var(--f84);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+header p {
+  margin: var(--sheet) 0 var(--room);
+  max-width: 46ch;
+  font-size: var(--f20);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pair);
+}
+nav .key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+#bar {
+  position: sticky;
+  top: var(--pair);
+  z-index: 5;
+  max-width: calc(1180px - var(--room) * 2);
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: var(--near) var(--near) var(--near) var(--sheet);
+  display: flex;
+  align-items: center;
+  gap: var(--sheet);
+}
+#bar input {
+  --fill: var(--ink);
+  flex: 1;
+}
+#bar .index {
+  margin: 0;
+  align-self: auto;
+}
+main {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--group) var(--room);
+  align-items: start;
+}
+main > section {
+  grid-column: span var(--n);
+}
+h2 {
+  margin: 0;
+  font-size: var(--f20);
+  font-weight: 600;
+  line-height: 1.3;
+}
+main p {
+  margin: var(--hair) 0 var(--sheet);
+  color: var(--soft);
+  font-size: var(--f15);
+}
+@media (max-width: 1000px) {
+  main > section {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 720px) {
+  header,
+  main {
+    padding-inline: var(--sheet);
+  }
+  #bar {
+    margin-inline: var(--near);
+    flex-wrap: wrap;
+  }
+  #bar .index {
+    flex: 1 0 100%;
+  }
+  #bar .index button {
+    flex: 1;
+    padding: 0;
+    text-align: center;
+  }
+}

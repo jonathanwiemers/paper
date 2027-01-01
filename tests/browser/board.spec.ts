@@ -1,0 +1,243 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Home } from "../../site/home";
+
+declare const home: Home;
+declare const start: () => void;
+
+const open = async (page: Page, query = "") => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("board.html?t=12" + query);
+  await expect(page.locator("paper-blind-card .win")).toBeVisible();
+  return errors;
+};
+/** Everything a finger or an eye needs, with its place on the screen. */
+const places = (page: Page) =>
+  page.evaluate(() => {
+    const out: Record<string, number[]> = {};
+    const walk = (root: ParentNode, path: string) => {
+      root.querySelectorAll<HTMLElement>("*").forEach((e, i) => {
+        if (e.matches(".s,.g,.win,.index,input") && !e.matches(".pill,.cat .tap") && e.offsetWidth) {
+          const r = e.getBoundingClientRect();
+          out[`${path} ${i} ${e.className}`] = [r.left, r.top, r.width, r.height].map(Math.round);
+        }
+        if (e.shadowRoot) walk(e.shadowRoot, path + "/" + i + e.localName);
+      });
+    };
+    walk(document, "");
+    return out;
+  });
+
+test("every card renders, in both languages, without errors or sideways scrolling", async ({ page }) => {
+  for (const lang of ["&lang=en", "&lang=de"]) {
+    const errors = await open(page, lang);
+    expect(errors).toEqual([]);
+    const size = await page.evaluate(() => [
+      document.documentElement.scrollWidth - innerWidth,
+      document.documentElement.scrollHeight - innerHeight,
+    ]);
+    expect(size).toEqual([0, 0]);
+  }
+  await expect(page.locator("paper-lamp-card .v").first()).toHaveText("An");
+});
+
+test("no text is cut off on tablets", async ({ page }) => {
+  for (const [width, height] of [
+    [1366, 1024],
+    [1366, 944],
+    [1194, 834],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await open(page, "&lang=de");
+    const cut = await page.evaluate(() => {
+      const bad: string[] = [];
+      const walk = (root: ParentNode) =>
+        root.querySelectorAll<HTMLElement>("*").forEach((e) => {
+          if (e.matches(".n,.v,.fig,time,.key") && e.offsetWidth && e.scrollWidth > e.clientWidth + 1)
+            bad.push(`${e.className}: ${e.textContent}`);
+          if (e.shadowRoot) walk(e.shadowRoot);
+        });
+      walk(document);
+      return bad;
+    });
+    expect(cut, `${width} x ${height}`).toEqual([]);
+  }
+});
+
+test("nothing moves when values change", async ({ page }) => {
+  await open(page);
+  const before = await places(page);
+  await page.evaluate(() =>
+    home.set({
+      "sensor.bath_humidity": { state: "82" },
+      "media_player.bedroom": { state: "paused" },
+      "sensor.home_power": { state: "11.4" },
+    }),
+  );
+  expect(await places(page)).toEqual(before);
+});
+
+test("cards wait with blanks, then show their values", async ({ page }) => {
+  await open(page, "&wait");
+  const climate = page.locator("paper-air-card .fig").first();
+  await expect(climate).toBeEmpty();
+  await page.evaluate(() => start());
+  await expect(climate).toHaveText("21.4°");
+});
+
+test("a lamp glows only after it has answered", async ({ page }) => {
+  await open(page);
+  const lamp = page.locator("paper-lamp-card .lamp", { hasText: "Office" });
+  await lamp.click();
+  await expect(lamp.locator(".v")).toHaveText("Turning on");
+  await expect(lamp).not.toHaveAttribute("data-on");
+  await expect(lamp).toHaveAttribute("data-on");
+  await expect(lamp.locator(".v")).toHaveText("On");
+});
+
+test("a lamp that does not answer says so and can be tried again", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await page.evaluate(() => void home.deaf.add("light.office"));
+  const lamp = page.locator("paper-lamp-card .lamp", { hasText: "Office" });
+  await lamp.click();
+  await page.clock.runFor(11_000);
+  await expect(lamp.locator(".v")).toHaveText("No answer");
+  await expect(lamp).not.toHaveAttribute("data-on");
+  await page.evaluate(() => void home.deaf.clear());
+  await lamp.click();
+  await page.clock.runFor(1_000);
+  await expect(lamp).toHaveAttribute("data-on");
+});
+
+test("the brightness is sent once, when the finger lets go", async ({ page }) => {
+  await open(page);
+  const slider = page.locator("paper-lamp-card input").first();
+  const r = (await slider.boundingBox())!;
+  await page.mouse.move(r.x + r.width * 0.8, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width * 0.5, r.y + r.height / 2, { steps: 5 });
+  expect(await page.evaluate(() => home.calls.length)).toBe(0);
+  await page.mouse.up();
+  const calls = await page.evaluate(() => home.calls.map((c) => c.service));
+  expect(calls).toEqual(["light.turn_on"]);
+});
+
+test("blinds of a group move, show where they are, and stop", async ({ page }) => {
+  await open(page);
+  const blind = page.locator("paper-blind-card");
+  await blind.getByRole("tab", { name: "Cellar" }).click();
+  await blind.getByRole("button", { name: "Down" }).click();
+  await expect(blind.locator(".row .v")).toHaveText("Sent");
+  await expect(blind.locator(".row .v")).toHaveText(/^Closing, \d+ %$/);
+  await blind.getByRole("button", { name: "Stop" }).click();
+  await expect(blind.locator(".row .v")).toHaveText(/^\d+ % open$|^Open$/);
+  const calls = await page.evaluate(() => home.calls);
+  expect(calls.map((c) => c.service)).toEqual(["cover.close_cover", "cover.stop_cover"]);
+  expect(calls[0]!.target).toEqual({ entity_id: ["cover.laundry"] });
+});
+
+test("pulling the grip sends one position", async ({ page }) => {
+  await open(page);
+  const win = page.locator("paper-blind-card .win");
+  const r = (await win.boundingBox())!;
+  await page.mouse.move(r.x + 50, r.y + r.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + 50, r.y + r.height * 0.54, { steps: 6 });
+  await expect(page.locator("paper-blind-card .row .v")).toHaveText("To 50 %");
+  await page.mouse.up();
+  const calls = await page.evaluate(() => home.calls);
+  expect(calls.map((c) => [c.service, c.data])).toEqual([["cover.set_cover_position", { position: 50 }]]);
+});
+
+test("every single blind has up, down and a height", async ({ page }) => {
+  await open(page);
+  await page.locator("paper-blind-card").getByRole("button", { name: "One by one" }).click();
+  const pane = page.getByRole("dialog");
+  await expect(pane.locator(".cov")).toHaveCount(6);
+  await pane.getByRole("button", { name: "Kitchen down" }).click();
+  await expect(pane.getByRole("button", { name: "Stop Kitchen" })).toBeVisible();
+  await pane.getByRole("slider", { name: "Window, height" }).fill("40");
+  const calls = await page.evaluate(() => home.calls.map((c) => [c.service, c.target]));
+  expect(calls).toEqual([
+    ["cover.close_cover", { entity_id: ["cover.kitchen"] }],
+    ["cover.set_cover_position", { entity_id: ["cover.window"] }],
+  ]);
+  await pane.getByRole("button", { name: "Close" }).click();
+  await expect(pane).toHaveCount(0);
+});
+
+test("a door opens only after a yes", async ({ page }) => {
+  await open(page);
+  const key = page.locator("paper-watch-card").getByRole("button", { name: "Unlock Back door" });
+  await key.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  expect(await page.evaluate(() => home.calls.length)).toBe(0);
+  await key.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Unlock" }).click();
+  await expect(page.locator("paper-watch-card")).toContainText("Open since");
+  await page.locator("paper-watch-card").getByRole("button", { name: "Lock Back door" }).click();
+  await expect(page.locator("paper-watch-card")).toContainText("Locked");
+});
+
+test("a leak raises a note until it was seen", async ({ page }) => {
+  await open(page);
+  const note = page.getByRole("alert");
+  await expect(note).toBeHidden();
+  await page.evaluate(() => home.set({ "binary_sensor.leak": { state: "on" } }));
+  await expect(note).toContainText("Wet, please check");
+  await note.getByRole("button", { name: "Seen" }).click();
+  await expect(note).toBeHidden();
+  await expect(page.locator("paper-watch-card .bad")).toContainText("Wet, please check");
+});
+
+test("a scene asks for its choices, starts once, and leaves nothing behind", async ({ page }) => {
+  await open(page);
+  await page.locator("paper-scene-card button").click();
+  const pane = page.getByRole("dialog");
+  await pane.getByRole("switch", { name: "All plugs off" }).click();
+  await expect(pane.getByRole("switch", { name: "All plugs off" })).toBeChecked();
+  await pane.getByRole("button", { name: "Start" }).click();
+  await expect(page.locator("paper-scene-card")).toContainText("Sleep well");
+  expect(await page.evaluate(() => home.calls.map((c) => c.service))).toEqual([
+    "homeassistant.turn_on",
+    "script.turn_on",
+  ]);
+  await expect(page.locator("paper-board-card .wave")).toHaveCount(0);
+});
+
+test("without a connection the last values stay and nothing can be switched", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => home.set({}, { connected: false }));
+  await expect(page.locator("paper-clock-card .wx")).toContainText("No connection");
+  await expect(page.locator("paper-air-card .fig").first()).toHaveText("21.4°");
+  await page.locator("paper-lamp-card .lamp").first().click({ force: true });
+  expect(await page.evaluate(() => home.calls.length)).toBe(0);
+});
+
+test("names are text, never markup", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() =>
+    home.set({
+      "media_player.bedroom": { attributes: { friendly_name: "<img src=x>", media_title: "<b>x</b>" } },
+      "lock.back_door": { attributes: { friendly_name: '"><img src=x>' } },
+    }),
+  );
+  await expect(page.locator("paper-media-card")).toContainText("<b>x</b>");
+  await expect(page.locator("paper-watch-card")).toContainText('"><img src=x>');
+  await expect(page.locator("img")).toHaveCount(0);
+});
+
+test("the page shows every card once", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("");
+    await expect(page.locator("main section")).toHaveCount(13);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+  for (const mode of ["Loading", "Alarm", "Offline", "Everyday"]) await page.getByRole("tab", { name: mode }).click();
+  await expect(page.locator("paper-air-card .fig").first()).toHaveText("21.4°");
+  expect(errors).toEqual([]);
+});
