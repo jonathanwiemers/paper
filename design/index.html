@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper component sheet</title>
+<meta name="claude:search" content="A live component sheet for Paper, a paper and glass design system for smart home dashboards. Drag the time of day and one sun relights every component with soft gradients: glass lamps glow, blinds pleat, doors open. Includes loading and waiting states, an icon set, enlarged details, the material rules, components, nested corners, spacing, light tokens, elevation, colour and type. Also: UI kit, design language, style guide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="paper.css">
+<style>
+/* Time of day */
+#day{position:sticky;top:0;z-index:5;max-width:1320px;margin:0 auto;padding:var(--pair) calc(var(--gutter) - var(--sheet)) 0}
+#day>div{border-radius:var(--corner);padding:var(--pair) var(--pair) var(--pair) var(--sheet);display:flex;gap:var(--sheet);align-items:center}
+#day output{font-size:var(--f20);font-weight:600;width:3em;flex:none}
+#day label{white-space:nowrap}
+#day .key{flex:none;font-size:var(--f15)}
+
+/* Page layout */
+#hero{display:grid;grid-template-columns:5fr 7fr;gap:var(--group);align-items:center;padding-top:var(--room)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--sheet)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--group) var(--room);margin-top:var(--room)}
+.grid>figure{grid-column:span 4;display:flex;flex-direction:column}
+.grid>.w5{grid-column:span 5}.grid>.w7{grid-column:span 7}.grid>.all{grid-column:1/-1}
+figcaption{margin-top:var(--sheet);max-width:52ch}
+figcaption p{color:var(--soft);margin-top:var(--hair);font-size:var(--f15)}
+.fill{flex:1}.col{display:flex;flex-direction:column;gap:var(--sheet)}
+
+/* Small things, drawn large: the real parts, enlarged */
+.lens{height:212px;overflow:hidden;position:relative;border-radius:var(--corner);display:grid;place-items:center;background:color-mix(in srgb,var(--paper) 45%,transparent)}
+.lens>*{flex:none}.lens .rule{position:absolute;inset-inline:0;height:var(--fine);background:var(--signal);opacity:.5}
+.set{display:flex;flex-wrap:wrap;gap:var(--near);padding:var(--near);margin-top:var(--group)}.set button{width:var(--thumb);height:var(--thumb);display:grid;place-items:center;border-radius:var(--inner)}
+.warm .l{fill:var(--lit2)!important}.set [aria-pressed=true]>.ic .l{fill:var(--lit2)}
+
+/* Motion stage */
+.stage{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--sheet)}.stage .lamp{min-height:0;gap:var(--pair);text-align:start}.stage .key{grid-column:span 3}
+#rooms{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+/* Reading rules */
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--group) var(--room);margin-top:var(--room)}
+.read i{display:block;height:var(--page);margin-bottom:var(--sheet)}.read .lamp{min-height:0;padding:0}
+.read p{color:var(--soft);font-size:var(--f15);margin-top:var(--hair)}
+.fold{position:relative;perspective:1400px}
+.fold::after{content:"";position:absolute;inset:0;border-radius:var(--inner);transform-origin:0 50%;transform:rotateY(-52deg);background:linear-gradient(90deg,transparent,rgb(var(--shc)/.22)),var(--paper);box-shadow:12px 8px 14px rgb(var(--shc)/calc(var(--sha)*2))}
+
+/* Measured drawing */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--group) var(--group);margin-top:var(--room)}
+.two h3,.type h3{font-size:var(--f20);margin-bottom:var(--sheet)}
+.steps{display:flex;flex-direction:column;gap:var(--pair)}
+.steps li{display:grid;grid-template-columns:var(--page) 9em 1fr;gap:var(--sheet);align-items:center;font-size:var(--f15)}
+.rules li{display:block;max-width:60ch}
+.steps i{display:block;height:var(--sheet);background:var(--m)}.steps b{font-weight:600}.steps span{color:var(--soft)}
+.nest{position:relative;height:212px;overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 62%,transparent),linear-gradient(#000 62%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#000 62%,transparent),linear-gradient(#000 62%,transparent);mask-composite:intersect}
+.nest i{position:absolute;inset:0 0 auto;height:300px;border-radius:calc(var(--corner)*4) 0 0 0;background:linear-gradient(var(--ang),var(--paper),var(--paperlo));border:2px solid var(--ink);border-width:2px 0 0 2px}
+.nest i+i{inset:calc(var(--sheet)*4) 0 auto calc(var(--sheet)*4);border-radius:calc(var(--inner)*4) 0 0 0;background:var(--deep)}
+.nest b{position:absolute;font-size:var(--f15);font-weight:600}
+.corners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sheet);margin-top:var(--sheet)}
+.corners h3{font-size:var(--f17);margin-bottom:0}.corners p{font-size:var(--f15);color:var(--soft);margin-top:var(--hair)}
+.anat{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--room);margin-top:var(--group);align-items:start}
+.lay{position:absolute;inset:0;pointer-events:none;z-index:4}
+.lay i{position:absolute;background:color-mix(in srgb,var(--m) 46%,transparent);outline:1px solid var(--m);outline-offset:-1px;display:grid;place-items:center;font:600 var(--f13)/1 "Schibsted Grotesk",sans-serif;color:var(--ink)}
+
+/* Foundations */
+.lev{display:grid;gap:var(--sheet)}.lev div{padding:var(--sheet);display:flex;justify-content:space-between;align-items:baseline;gap:var(--pair)}.lev .v{text-align:end}
+table{border-collapse:collapse;width:100%}td{padding:var(--pair) var(--pair) var(--pair) 0;vertical-align:top;font-size:var(--f15)}
+tr{background:var(--crease)}td:first-child{font-weight:600;white-space:nowrap}td:last-child{color:var(--soft);padding-right:0}
+.stock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sheet)}
+.stock i{display:block;height:var(--page);margin-bottom:var(--pair)}.stock b{font-weight:600;display:block;font-size:var(--f15)}.stock span{font-size:var(--f13);color:var(--soft);display:block;line-height:1.35}
+.type p{line-height:1.15;margin-bottom:var(--pair);display:flex;justify-content:space-between;align-items:baseline;gap:var(--sheet)}.type span{font-size:var(--f13);color:var(--soft);font-weight:400;letter-spacing:0;text-align:end}
+.build{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sheet);margin-top:var(--room)}
+.build .s{padding:var(--sheet)}.build div:nth-child(1){--h:4}.build div:nth-child(3){--h:.7}
+.build h3{font-size:var(--f20);margin-bottom:var(--pair)}.build li{padding:var(--near) 0;line-height:1.4}.build li+li{background:var(--crease)}
+.small{color:var(--soft);font-size:var(--f15);margin-top:var(--room)}
+
+@media(max-width:1180px){.grid>figure,.grid>.w5{grid-column:span 6}#hero{grid-template-columns:1fr}.grid>.w7,.trio>figure:nth-child(3){grid-column:1/-1}.board,.blinds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){
+  #rooms{grid-template-columns:repeat(3,minmax(0,1fr))}.stage{grid-template-columns:repeat(3,minmax(0,1fr))}.stage .key{grid-column:1/-1}
+  :root{--gutter:var(--room)}
+  .anat,.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:620px){
+  #rooms,.stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid{gap:var(--group) 0}#day{padding:var(--near) var(--near) 0}
+  :root{--gutter:var(--sheet)}#day>div{flex-wrap:wrap;justify-content:flex-end}#day output{margin-right:auto}#day input{order:3;flex:1 0 100%}html{scroll-padding-top:calc(var(--page) + var(--group))}
+  .grid>figure,.grid>.w5{grid-column:1/-1}.half>figure{grid-column:1/-1!important}.pair,.build,.board,.blinds{grid-template-columns:minmax(0,1fr)}.times{grid-template-columns:repeat(2,minmax(0,1fr))}.net{grid-template-columns:1fr 1fr}.net .list{grid-column:1/-1}.read,.stock{grid-template-columns:repeat(2,minmax(0,1fr))}.anat{grid-template-columns:minmax(0,1fr)}
+  .row{flex-wrap:wrap}.list>div{grid-template-columns:auto 1fr auto;row-gap:var(--near)}.list .ic,.list .tab{grid-row:1/3}.list .n{align-self:end}.list .v{grid-area:2/2;align-self:start}.list .tab{grid-column:-2}.board .list>div,.net .list>div{grid-template-columns:1fr auto}.board .list .v{grid-column:1}.net .list .n{grid-row:1/3;align-self:center}
+  #day label{display:none}#day>div{gap:var(--pair)}.bars,.bl{gap:var(--hair)}
+  .steps li{grid-template-columns:var(--page) 1fr}.steps span{grid-column:1/-1}.steps li{gap:var(--hair) var(--pair)}
+}
+</style>
+</head>
+<body>
+<div id="day"><div class="g blur">
+  <output id="clock" for="t">09:30</output>
+  <label for="t">Time of day</label>
+  <input id="t" type="range" min="0" max="24" step="0.05" value="9.5" aria-label="Time of day">
+  <button id="now" class="g key" type="button">Now</button>
+  <button id="meas" class="g key" type="button" aria-pressed="false">Measure</button>
+</div></div>
+
+<main>
+<section class="band" id="hero">
+  <div>
+    <h1>Paper</h1>
+    <p class="lead big">An interface of paper and glass for the home, lit by one sun. Shadows and colours follow the real time of day, and whatever is switched on glows.</p>
+    <p class="lead">Drag the time above and use the components. Each one works. Press Measure to see every gap and padding drawn on the page.</p>
+  </div>
+  <div class="pair">
+    <div class="lamps" id="lamps"></div>
+    <div class="s stack blind" id="blind1"></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Paper is for reading, glass is for touching</h2>
+  <p class="lead">Two materials share one light. You can tell what to press before you read a word, and text always repeats the state, so nobody has to judge a shadow to know whether the door is open.</p>
+  <ul class="read">
+    <li><i class="s"></i><h3>Paper</h3><p>You read it. Matt, with a little grain.</p></li>
+    <li><i class="g"></i><h3>Glass</h3><p>You touch it. Clear, smooth, tinted by the sky.</p></li>
+    <li><i class="g lamp" data-on style="--b:.7"></i><h3>Lit</h3><p>It is on. The light sits where you set it.</p></li>
+    <li><i class="c"></i><h3>Cut</h3><p>It holds a value you can set or read.</p></li>
+    <li><i class="s" style="--h:5"></i><h3>Raised</h3><p>It matters more. Higher is more urgent.</p></li>
+    <li><i class="c fold"></i><h3>Folded</h3><p>Something physical is open.</p></li>
+    <li><i class="s gone"></i><h3>Outlined</h3><p>Nothing is there: offline, a forecast, or where a blind is heading.</p></li>
+    <li><i class="s" style="--paper:var(--signal);--paperlo:var(--signal2);--rim:.45;--h:3"></i><h3>Red</h3><p>It needs you. Used for nothing else.</p></li>
+  </ul>
+</section>
+
+<section class="band">
+  <h2>Every distance and corner is decided</h2>
+  <p class="lead">Seven distances, three corners and three line weights, and nothing in between. The distances grow the way plants do: from the third on, each one is the sum of the two before it. Corners are nested: the inner curve always runs parallel to the outer one.</p>
+  <div class="two">
+    <div><h3>Space</h3><ul class="steps" id="steps"></ul></div>
+    <div><h3>Corners, drawn at four times their size</h3>
+      <div class="nest" aria-hidden="true"><i></i><i></i><b style="left:42%;top:calc(var(--sheet)*2);transform:translateY(-50%)">32 outside, 20 between</b><b style="left:42%;top:calc(var(--sheet)*6);transform:translateY(-50%)">12 inside</b></div>
+      <div class="corners">
+      <div><h3>Corner, 32</h3><p>Every sheet and every pane.</p></div>
+      <div><h3>Inner, 12</h3><p>Whatever sits inside one: 32 minus the padding of 20.</p></div>
+      <div><h3>Round</h3><p>Keys, beads and slots: whatever a finger lands on.</p></div>
+    </div></div>
+  </div>
+  <div class="anat" id="anat">
+    <div class="g stack lamp" inert><button type="button"><svg class="ic" data-ic="shelf"></svg><b class="n">Regal</b><span class="v">Aus</span></button><input type="range" value="0" style="--p:0%" aria-label="Sample"></div>
+    <div class="s stack damp" inert><b class="n">Büro</b><strong class="fig">20,8<small>°</small></strong><span class="v">52 % Feuchte</span></div>
+    <div class="s stack" inert><div class="row"><b class="n">Küche</b><span class="v">Offen</span></div><div class="c" style="height:var(--thumb)"></div><div class="keys"><span class="g key" style="line-height:var(--finger)">Auf</span><span class="g key" style="line-height:var(--finger)">Zu</span></div></div>
+    <div class="s stack note" inert><div class="txt"><b class="n big">Fenster offen</b><span class="v">Büro, seit 20 Minuten</span></div><div class="keys"><span class="g key" style="line-height:var(--finger)">Gesehen</span></div></div>
+    <div class="lay" id="lay2" aria-hidden="true"></div>
+  </div>
+  <div class="two">
+    <div><h3>Measured the way an eye does</h3><ul class="steps rules"><li>Padding starts at the letters, not at the invisible line box, so all four sides really look equal.</li><li>The padding inside a sheet equals the gap between sheets, so a group reads as one calm surface.</li><li>A touch area may be larger than the part you see. Distances count from the part you see.</li></ul></div>
+    <div><h3>Sized for hands</h3><table><tbody>
+      <tr><td>Pull</td><td>32</td><td>A glass bead under one fingertip</td></tr>
+      <tr><td>Finger</td><td>44</td><td>The smallest thing you can press</td></tr>
+      <tr><td>Thumb</td><td>52</td><td>Scene keys, pressed while walking past</td></tr>
+      <tr><td>Press</td><td>0.12 s</td><td>Glass gives way at once</td></tr>
+      <tr><td>Turn</td><td>0.32 s</td><td>A flap has weight and settles softly</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Controls</h2>
+  <div class="grid trio">
+    <figure><div class="s list fill" id="plugs"></div><figcaption><h3>Tab</h3><p>A switch for plugs. The glass flap turns over and light shows where it lay.</p></figcaption></figure>
+    <figure><div class="s stack fill"><div class="row"><b class="n">Stehlampe</b><span class="v" id="sv"></span></div><div class="slot"><input id="slot" type="range" min="0" max="100" value="64" aria-label="Stehlampe brightness"><i class="scale" aria-hidden="true"></i></div><div class="row"><b class="n">Lautstärke</b><span class="v" id="vv"></span></div><div class="slot"><input id="vol" type="range" min="0" max="100" value="28" style="--fill:var(--ink)" aria-label="Lautstärke"><i class="scale" aria-hidden="true"></i></div><div class="row"><b class="n">Display</b><span class="v" id="dv"></span></div><div class="slot"><input id="disp" type="range" min="0" max="100" value="45" style="--fill:var(--ink)" aria-label="Display"><i class="scale" aria-hidden="true"></i></div></div><figcaption><h3>Slot</h3><p>A slit with a glass bead and ten fine marks. Light fills it for lamps, ink for everything else.</p></figcaption></figure>
+    <figure><div class="col fill"><button class="g key large" data-scene="night"><svg class="ic" data-ic="moon"></svg>Gute Nacht</button><button class="g key large" data-scene="film"><svg class="ic" data-ic="film"></svg>Film</button><button class="g key large" data-scene="bright"><svg class="ic" data-ic="sun"></svg>Alles hell</button></div><figcaption><h3>Key</h3><p>Runs a scene. The glass presses in, then the room changes. Try one and look at the lamps.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Readings</h2>
+  <div class="grid">
+    <figure class="all"><div class="rooms" id="rooms"></div><figcaption><h3>Air</h3><p>Room climate in one small tile. Humidity soaks the sheet from below. Under 30 % the value gets a dashed outline: too dry. From 60 % it turns blue and the sheet lifts: air the room soon. From 70 % it turns red, the edge too, and the water moves three times: air it now. Each state also changes its shape, so colour is never the only sign.</p></figcaption></figure>
+    <figure class="w7"><div class="s stack ridge fill"><div class="row"><b class="n">Energie heute</b><span class="v" id="kwh"></span></div><svg id="ridge" role="img" aria-label="Solar and house consumption over the day"></svg></div><figcaption><h3>Ridge</h3><p>Soft layers for anything over time. What has happened is solid; the forecast is only an outline.</p></figcaption></figure>
+    <figure class="w5"><div class="fill" style="display:flex;flex-direction:column"><div class="c index" id="index" role="tablist" aria-label="Period"></div><div class="s stack fill"><div class="row"><b class="n" id="sl"></b><span class="v" id="sk"></span></div><div class="bars" id="bars"></div><div class="bl" id="bl"></div></div></div><figcaption><h3>Index and slits</h3><p>A glass pill chooses the period. Each bar is a slit in the sheet; tap one to read it.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Openings, alerts and detail</h2>
+  <div class="grid trio">
+    <figure><div class="doors fill" id="doors"></div><figcaption><h3>Flap</h3><p>Doors, windows and locks. Red lies behind the door, so it shows only while something is open. Tap to see it move.</p></figcaption></figure>
+    <figure><div class="col fill"><div class="s stack note" id="note" role="status"><div class="head"><svg class="ic" data-ic="drop"></svg><div class="txt"><b class="n big">Nässe im Heizungsraum</b><span class="v">Der Sensor meldet Wasser seit 4 Minuten.</span></div></div><div class="keys"><button class="g key" type="button" id="seen">Gesehen</button></div></div><div class="s stack quiet"><span class="v">Sonst ist alles in Ordnung.</span></div></div><figcaption><h3>Note</h3><p>An alert is the highest sheet on the page. Acknowledge it and it settles flat.</p></figcaption></figure>
+    <figure><div class="fill"><div class="under"><button class="g stack open" id="open" type="button"><b class="n big">Wohnzimmer</b><span class="v" id="roomsum"></span></button></div></div><figcaption><h3>Sheet</h3><p>Sheets underneath mean there is more. The detail opens as a pane of glass, and every popup is this one component.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Waiting</h2>
+  <p class="lead">A home answers slowly, and not every wait is the same. Names and icons are known at once, so they are always there. Only what is still unknown stays blank, and nothing moves when it arrives.</p>
+  <ul class="times">
+    <li><strong class="fig">0<small> s</small></strong><h3>Your touch shows</h3><p>The bead or key moves at once. Most devices answer before anything else is needed.</p></li>
+    <li><strong class="fig">0,3<small> s</small></strong><h3>Waiting shows</h3><p>Not earlier, so a quick answer never flickers.</p></li>
+    <li><strong class="fig">0,5<small> s</small></strong><h3>It stays this long</h3><p>Once waiting shows, it stays for at least half a second.</p></li>
+    <li><strong class="fig">10<small> s</small></strong><h3>It gives up</h3><p>The bead goes back, the text says so, and a tap tries again. Blinds get 30.</p></li>
+  </ul>
+  <div class="grid">
+    <figure class="all"><div class="board" id="board" aria-busy="true"></div><div class="act"><button class="g key" id="arrive" type="button">Let it arrive</button></div><figcaption><h3>Blank</h3><p>The first load. Unknown values are pressed into the sheet, exactly as tall as their letters, and every cut stays empty. One light crosses all sheets together, from the side where the sun is.</p></figcaption></figure>
+  </div>
+  <div class="grid">
+    <figure class="all"><div class="blinds" id="blinds"><div class="s stack blind" id="j1"></div><div class="s stack blind" id="j2"></div><div class="s stack blind" id="j3"></div><div class="s stack blind" id="j4"></div></div><figcaption><h3>Jalousie</h3><p>Five keys stand beside the window, each at the height it sends the slats to, and the one that is true now is pressed in. Or pull the grip on the bottom slat; it rests briefly on each level. The four windows show four kinds of waiting. Position unknown: the slats are only pressed in, neither open nor closed, yet the keys already work. Sent: the dashed line marks the goal and a glint runs round the window. Moving: the slats travel to the line and the key you pressed becomes Stopp. No answer: the line goes, the slats stay where they really are, and you can try again.</p></figcaption></figure>
+  </div>
+  <div class="grid half">
+    <figure><div class="lamps fill" id="slow"></div><figcaption><h3>Wish</h3><p>The bead is what you asked for, the light is what is true. A glint runs round the glass until the lamp answers. Tap both: Flur takes two seconds, Garage never answers. It gives up after 5 seconds here instead of 10.</p></figcaption></figure>
+    <figure><div class="s stack fill" id="jobs"></div><figcaption><h3>Working</h3><p>A slot without a bead: you can watch it, but there is nothing to hold. If nobody knows how long it takes, the ink wanders.</p></figcaption></figure>
+  </div>
+  <div class="grid">
+    <figure class="w5"><div class="doors fill"><div class="s stack damp old"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 46C14 40 26 48 42 44S72 39 84 45S96 47 102 43"/></svg><b class="n">Balkon</b><strong class="fig">3,1<small>°</small></strong><span class="v">Vor 3 Stunden</span></div><div class="s stack damp gone"><b class="n">Speicher</b><strong class="fig" style="color:var(--soft)">–</strong><span class="v">Kein Wert</span></div></div><figcaption><h3>Old and missing</h3><p>An old value is better than a blank one. It stays, lies flat in softer ink and says its age. A sheet is only outlined when there is no value at all.</p></figcaption></figure>
+    <figure class="w7"><div class="net fill" id="net" data-off><div class="s list all quiet"><div><b class="n" id="nets"></b><button type="button" class="tab" role="switch" id="nett" aria-label="Connection"><i></i></button></div></div><div class="g stack lamp" data-on style="--b:.7"><button type="button"><svg class="ic" data-ic="pendant"></svg><b class="n">Esstisch</b><span class="v">70 %</span></button><input type="range" value="70" style="--p:70%" aria-label="Esstisch brightness"></div><div class="g stack lamp"><button type="button"><svg class="ic" data-ic="shelf"></svg><b class="n">Regal</b><span class="v">Aus</span></button><input type="range" value="0" style="--p:0%" aria-label="Regal brightness"></div><div class="col"><button class="g key large" type="button">Film</button><button class="g key large" type="button">Alles aus</button></div></div><figcaption><h3>Frost</h3><p>The connection is gone. Glass is for touching, so glass you cannot use turns matt and lies flat. The last known state stays readable. Use the switch to reconnect.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Motion</h2>
+  <p class="lead">Things move because you touched them, and they start where your finger was. Nothing needs an animation to be seen or used, and with reduced motion on, every change is instant.</p>
+  <ul class="times">
+    <li><strong class="fig">0,12<small> s</small></strong><h3>Press</h3><p>A key sinks. Glass lets in light under the finger and leans towards it.</p></li>
+    <li><strong class="fig">0,32<small> s</small></strong><h3>Turn</h3><p>A state changes: text, icons, shadows.</p></li>
+    <li><strong class="fig">0,55<small> s</small></strong><h3>Bounce</h3><p>Letting go. One small overshoot for flaps, pills and popups, never for values.</p></li>
+    <li><strong class="fig">0,75<small> s</small></strong><h3>Pour</h3><p>Light fills a pane from the finger, and drains back towards it.</p></li>
+  </ul>
+  <div class="grid">
+    <figure class="all"><div class="stage" id="stage"></div><figcaption><h3>Wave</h3><p>For scenes only, because it moves everything. It starts at the key you pressed, each sheet dips as it passes, and that is the moment its lamp goes out or on. Tap single lamps to see the light pour.</p></figcaption></figure>
+  </div>
+  <div class="grid half">
+    <figure><div class="s stack fill"><div class="c index" id="gl" role="tablist" aria-label="Floor"></div><div class="row"><b class="n" id="gln"></b><span class="v" id="glv"></span></div></div><figcaption><h3>Glide</h3><p>The pill slides to your choice, so you see where you came from.</p></figcaption></figure>
+    <figure><div class="col fill"><button class="g key large" type="button" id="unf"><svg class="ic" data-ic="sofa"></svg>Wohnzimmer</button></div><figcaption><h3>Unfold</h3><p>A popup opens like a folded sheet out of the key that asked for it, and folds back into it.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Small things, drawn large</h2>
+  <p class="lead">The details that make it feel made rather than generated. These are the real parts, enlarged. Move the time and watch the edge and the bead.</p>
+  <div class="grid trio">
+    <figure><div class="lens" inert><div class="g" style="zoom:2.5;width:112px;height:64px"></div></div><figcaption><h3>Edge</h3><p>Bright where light enters, thin along the sides, with a trace of colour where it leaves.</p></figcaption></figure>
+    <figure><div class="lens" inert><div style="zoom:4;width:78px;height:3px;background:var(--crease)"></div></div><figcaption><h3>Crease</h3><p>What divides a sheet. A line of shade and a line of light that fade before they reach the edge.</p></figcaption></figure>
+    <figure><div class="lens" inert><div style="zoom:4;width:72px"><input type="range" value="50" style="--fill:var(--ink)" aria-label="Sample"></div></div><figcaption><h3>Bead</h3><p>A small lens. The highlight faces the sun and the light gathers on the far side.</p></figcaption></figure>
+  </div>
+  <div class="grid trio">
+    <figure><div class="lens" inert><div style="zoom:3;width:100px;--p:60%"><i class="scale" style="display:block"></i></div></div><figcaption><h3>Scale</h3><p>Ten marks, longer at the ends and the middle. Those behind you are ink.</p></figcaption></figure>
+    <figure><div class="lens" inert><strong class="fig" id="bigfig" style="zoom:3">21,4<small>°</small></strong></div><figcaption><h3>Figures</h3><p>The number carries the weight. Its unit is there, but in a light, softer cut.</p></figcaption></figure>
+    <figure><div class="lens" inert><div data-on style="zoom:6;background:linear-gradient(90deg,rgb(var(--shc)/.13) .25px,transparent 0) 0 0/2px 2px,linear-gradient(rgb(var(--shc)/.13) .25px,transparent 0) 0 0/2px 2px"><svg class="ic warm" data-ic="floor"></svg></div></div><figcaption><h3>Icon</h3><p>Our own set: a box of 24, one line of 1.5, and one part that fills with light when it is on.</p></figcaption></figure>
+  </div>
+  <div class="s set" id="set" role="group" aria-label="Icon set, tap one to light it"></div>
+</section>
+
+<section class="band">
+  <h2>Foundations</h2>
+  <div class="two">
+    <div><h3>Light, live at <span id="tk"></span></h3><table><tbody id="tokens"></tbody></table></div>
+    <div><h3>Height</h3><div class="lev">
+      <div class="s" style="--h:.5"><b class="n">Resting</b><span class="v">0.5, read only</span></div>
+      <div class="s" style="--h:2"><b class="n">Sheet</b><span class="v">2, cards and rows</span></div>
+      <div class="s" style="--h:3"><b class="n">Key</b><span class="v">3, actions</span></div>
+      <div class="s" style="--h:4.5"><b class="n">Note</b><span class="v">4.5, alerts</span></div>
+      <div class="s" style="--h:8"><b class="n">Laid on top</b><span class="v">8, one popup at a time</span></div></div></div>
+    <div><h3>Gradients</h3><div class="stock"><div><i class="s" style=""></i><b>Paper</b><span>Warms and cools with the sky</span></div><div><i class="g" style=""></i><b>Glass</b><span>White, fading to the sky</span></div><div><i class="g lamp" data-on style="--b:.7;min-height:0;padding:0"></i><b>Lit</b><span>Switched on</span></div><div><i class="s" style="--paper:var(--signal);--paperlo:var(--signal2);--rim:.4"></i><b>Signal</b><span>Needs you</span></div><div><i class="s" style="--paper:var(--sun);--paperlo:var(--sun2);--rim:.6"></i><b>Solar</b><span>Made at home</span></div><div><i class="s" style="--paper:var(--grid);--paperlo:var(--grid2);--rim:.4"></i><b>House</b><span>Used at home</span></div><div><i class="s" style="--paper:var(--wet);--paperlo:var(--wet2)"></i><b>Damp</b><span>Humidity</span></div><div><i class="s" style="--paper:var(--ink);--paperlo:var(--ink);--rim:.2"></i><b>Ink</b><span>Text, never a gradient</span></div></div><p class="small">Every gradient joins two neighbouring colours and runs away from the sun, so all of them turn together during the day. Text stays one solid colour. Real blur is kept for the time bar and popups, where something moves behind the glass; that keeps a wall tablet fast.</p></div>
+    <div class="type"><h3>Type: Schibsted Grotesk</h3>
+      <p style="font-size:var(--f56);font-weight:700;letter-spacing:-.035em">21,4°<span>56 / 700, one per view</span></p>
+      <p style="font-size:var(--f38);font-weight:600;letter-spacing:-.03em">66 %<span>38 / 600, readings</span></p>
+      <p style="font-size:var(--f20);font-weight:600">Nässe im Heizungsraum<span>20 / 600, titles</span></p>
+      <p style="font-size:var(--f17);font-weight:600">Wohnzimmer<span>17 / 600, names</span></p>
+      <p style="font-size:var(--f15)">70 % offen<span>15 / 400, states; nothing smaller than 13</span></p></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>What we need to build</h2>
+  <div class="build">
+    <div class="s"><h3>First: the material</h3><ul><li>Light engine that reads the sun’s position from Home Assistant</li><li>Paper, glass and cut, the three primitives</li><li>Tokens, and a theme for Home Assistant’s own screens</li><li>Checks that reject any size outside the system and test contrast at every hour</li></ul></div>
+    <div class="s"><h3>Then: the components</h3><ul><li>Lamp, Blind, Tab, Key, Slot</li><li>Damp, Ridge, Index and slits</li><li>Flap, Note, Sheet</li><li>Every waiting state, built into each of them</li><li>Clock, agenda and cats, drafted in the tablet mockup</li></ul></div>
+    <div class="s"><h3>Last: the cards</h3><ul><li>One card per component, sized for the sections grid</li><li>A visual editor for each card</li><li>Phone and wall tablet layouts</li><li>Thermostats and cameras wait for a later version</li></ul></div>
+  </div>
+  <p class="small">All names and numbers on this page are samples.</p>
+</section>
+<div class="lay" id="lay" aria-hidden="true"></div>
+</main>
+
+<dialog id="dlg" class="g blur stack" aria-labelledby="dh"><h3 class="n big" id="dh">Wohnzimmer</h3><div id="drows"></div><div class="keys"><button class="g key" id="alloff" type="button">Alles aus</button><button class="g key" id="close" type="button">Schließen</button></div></dialog>
+
+<script src="paper.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),R=document.documentElement;
+const {cl,lp,nf,hm,IC,icon,light,mkBlind,calm,came,lit,glide,nod,unfold,fold,wave,airTile,last}=Paper;
+let T=9.5;
+document.querySelectorAll('[data-ic]').forEach(e=>{e.setAttribute('viewBox','0 0 24 24');e.setAttribute('aria-hidden','true');e.innerHTML=IC[e.dataset.ic]});
+const icn={up:'Up',down:'Down',stop:'Stop',play:'Play',pause:'Pause',prev:'Previous',next:'Next',sound:'Volume',floor:'Floor lamp',shelf:'Shelf',pendant:'Pendant lamp',wave:'Wave lamp',desk:'Desk',tv:'TV',pad:'Gaming',star:'Star',drop:'Water',moon:'Night',film:'Film',sun:'Bright',wash:'Washing machine',robot:'Vacuum',load:'Update',cloud:'Cloudy',rain:'Rain',cat:'Cat',lock:'Locked',unlock:'Unlocked',bin:'Waste collection',bulb:'Lights',sofa:'Living room',plug:'Plug'};
+$('set').innerHTML=Object.keys(IC).map((k,i)=>`<button type="button" aria-label="${icn[k]}" title="${icn[k]}" aria-pressed="${i%3==0}">${icon(k)}</button>`).join('');
+$('set').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true')});
+
+function table(t){const {sx,h,sha,low,glow}=light(t);
+  $('tk').textContent=hm(t);
+  $('tokens').innerHTML=[['Direction',sx>.3?'from the left':sx<-.3?'from the right':'from above','Never from below, or cuts would look raised'],['Sun height',h?h+'°':'below horizon','A low sun means longer shadows'],['Shadow',Math.round(sha*100)+' %','Strength of every cast shadow'],['Warmth',Math.round(low*100)+' %','Tints paper at dawn and dusk'],['Glow',Math.round(glow*100)+' %','How far lit glass spills over']].map(r=>'<tr>'+r.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('');
+}
+function setT(t){T=t;$('t').value=t;$('t').style.setProperty('--p',t/24*100+'%');$('t').setAttribute('aria-valuetext',hm(t));$('clock').textContent=hm(t);table(t);ridge()}
+
+/* Lamps */
+const lamps=[{n:'Holzlampe',i:'floor',b:80,on:1},{n:'Regal',i:'shelf',b:30,on:1},{n:'Esstisch',i:'pendant',b:60,on:0},{n:'Welle',i:'wave',gone:1}];
+$('lamps').innerHTML=lamps.map((l,i)=>l.gone?`<div class="g stack lamp gone">${icon(l.i)}<b class="n">${l.n}</b><span class="v">Nicht erreichbar</span></div>`:`<div class="g stack lamp" id="l${i}"><button type="button" data-l="${i}">${icon(l.i)}<b class="n">${l.n}</b><span class="v"></span></button><input type="range" min="0" max="100" data-l="${i}" id="lr${i}" aria-label="${l.n} brightness"></div>`).join('');
+function lampsUp(){
+  lamps.forEach((l,i)=>{if(l.gone)return;const e=$('l'+i),b=l.on?l.b:0;lit(e,l.on);e.style.setProperty('--b',b/100);
+    e.querySelector('.v').textContent=l.on?l.b+' %':'Aus';e.querySelector('button').setAttribute('aria-pressed',!!l.on);
+    for(const r of [$('lr'+i),$('dr'+i)])if(r){r.value=b;r.style.setProperty('--p',b+'%')}
+    const s=$('ds'+i);if(s)s.textContent=l.on?l.b+' %':'Aus'});
+  const n=lamps.filter(l=>l.on).length;$('roomsum').textContent=n?n+(n>1?' Lampen an':' Lampe an'):'Alle Lampen aus';
+}
+const dim=(i,v)=>{const l=lamps[i];l.on=v>0?1:0;if(v>0)l.b=v;lampsUp()};
+$('drows').innerHTML=lamps.map((l,i)=>l.gone?'':`<div class="row"><b class="n">${l.n}</b><span class="v" id="ds${i}"></span></div><input type="range" min="0" max="100" id="dr${i}" data-l="${i}" aria-label="${l.n} brightness">`).join('');
+document.addEventListener('input',e=>{if(e.target.dataset.l)dim(+e.target.dataset.l,+e.target.value)});
+$('lamps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const l=lamps[b.dataset.l];l.on=l.on?0:1;lampsUp()}});
+
+const blind=mkBlind('blind1','Küche',55);mkBlind('j1','Esszimmer',60,{busy:1});mkBlind('j2','Büro',80,{lag:1500,hold:1});mkBlind('j3','Wohnzimmer',80,{loop:1});mkBlind('j4','Gästezimmer',70,{lag:3000,mute:1,fail:1});
+
+/* Tabs */
+const plugs=[['Schreibtisch',86,1,'desk'],['Lampe TV',9,1,'tv'],['Gaming',0,0,'pad'],['Weihnachtsstern',0,0,'star']];
+$('plugs').innerHTML=plugs.map((p,i)=>`<div>${icon(p[3])}<b class="n">${p[0]}</b><span class="v" id="pw${i}"></span><button type="button" class="tab" role="switch" id="pt${i}" aria-label="${p[0]}"><i></i></button></div>`).join('');
+const plugUp=()=>plugs.forEach((p,i)=>{$('pw'+i).textContent=p[2]?(p[1]||4)+' W':'Aus';$('pt'+i).setAttribute('aria-checked',!!p[2]);$('pt'+i).parentNode.toggleAttribute('data-on',!!p[2])});
+$('plugs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){const p=plugs[b.id.slice(2)];p[2]=p[2]?0:1;plugUp()}});
+
+/* Slots */
+for(const [i,o] of [['slot','sv'],['vol','vv'],['disp','dv']]){const f=()=>{$(i).parentNode.style.setProperty('--p',$(i).value+'%');$(o).textContent=$(i).value+' %'};$(i).addEventListener('input',f);f()}
+
+/* Scenes */
+const scene={night:()=>{lamps.forEach(l=>l.on=0);plugs.forEach(p=>p[2]=0);blind(0)},film:()=>{lamps.forEach((l,i)=>{if(!l.gone){l.on=i<2?1:0;if(l.on)l.b=18}});blind(0)},bright:()=>{lamps.forEach(l=>{if(!l.gone){l.on=1;l.b=100}});blind(100)}};
+document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{b.classList.add('down');setTimeout(()=>b.classList.remove('down'),320);scene[b.dataset.scene]();lampsUp();plugUp()});
+
+/* Rooms */
+$('rooms').innerHTML=[['Dachboden',19.3,27],['Wohnzimmer',21.4,46],['Bad',22.9,64],['Waschküche',17.2,73]].map(r=>airTile(...r)).join('')+'<div class="s damp air" data-air="ok" aria-busy="true"><b class="n">Küche</b><div class="row"><strong class="fig"></strong><span class="v"></span></div></div>';
+
+/* Ridge */
+const g=(h,m,w)=>Math.exp(-(((h-m)/w)**2)),sol=h=>h<6||h>20?0:4.9*g(h,12.8,2.7),use=h=>.45+1.2*g(h,7.3,1.1)+2.1*g(h,19,1.9)+.4*g(h,12.6,1);
+const sum=(f,t)=>{let s=0;for(let h=0;h<t;h+=.1)s+=f(h)*.1;return s};
+function ridge(){
+  const el=$('ridge'),w=el.clientWidth||600,H=232,b=H-26,x=h=>h/24*w,y=v=>b-v/5.9*b;
+  const line=(f,a=0,z=24)=>{let p='';for(let h=a;h<=z+.01;h+=.25)p+=(p?'L':'M')+x(h).toFixed(1)+' '+y(f(h)).toFixed(1);return p},area=f=>line(f)+`L${w} ${b}L0 ${b}Z`;
+  const S=area(sol),U=area(use);
+  el.innerHTML=`<defs>${[["gs","--sun","--sun2"],["gh","--grid","--grid2"]].map(g=>`<linearGradient id="${g[0]}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(${g[1]})"/><stop offset="1" stop-color="var(${g[2]})"/></linearGradient>`).join("")}<clipPath id="past"><rect x="0" y="-20" width="${x(T)}" height="${b+20}"/></clipPath><clipPath id="next"><rect x="${x(T)}" y="-20" width="${w-x(T)}" height="${b+20}"/></clipPath></defs>
+  ${[2,4].map(v=>`<line class="hl" x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="0" y="${y(v)-6}">${v} kW</text>`).join('')}
+  <g clip-path="url(#next)"><path d="${line(sol,6,20)}" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="5 5"/><path d="${line(use)}" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="5 5"/></g>
+  <g clip-path="url(#past)"><path class="cast" d="${S}"/><path d="${S}" fill="url(#gs)"/><path class="cr" d="${line(sol,6,20)}"/><path class="cast" d="${U}"/><path d="${U}" fill="url(#gh)" opacity=".92"/><path class="cr" d="${line(use)}"/></g>
+  <line x1="${x(T)}" x2="${x(T)}" y1="0" y2="${b}" stroke="var(--ink)" stroke-width="2"/>${[sol,use].map(f=>`<circle cx="${x(T)}" cy="${y(f(T))}" r="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>`).join('')}
+  <text x="${x(12.8)}" y="${y(4.9)-11}" text-anchor="middle">Solar</text><text x="${x(19)}" y="${y(2.56)-11}" text-anchor="middle">Haus</text>
+  ${[0,6,12,18,24].map(h=>`<text class="ax" x="${x(h)}" y="${H-5}" text-anchor="${h?h==24?'end':'middle':'start'}">${h} Uhr</text>`).join('')}`;
+  $('kwh').textContent=`Solar ${nf(sum(sol,T))} kWh, Haus ${nf(sum(use,T))} kWh`;
+}
+const ro=new ResizeObserver(ridge);ro.observe($('ridge'));
+
+/* Index and slits */
+const per={Woche:[['Mo','Di','Mi','Do','Fr','Sa','So'],[18,24,9,13,27,29,21]],Monat:[['KW 36','KW 37','KW 38','KW 39'],[162,141,118,129]],Jahr:[['J','F','M','A','M','J','J','A','S','O','N','D'],[74,138,322,498,610,668,641,563,401,226,98,58]]};
+const full=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+let cur='Jahr',pick=5;
+function slits(){
+  const [l,v]=per[cur],m=Math.max(...v);
+  $('index').innerHTML=Object.keys(per).map(k=>`<button type="button" class="${k==cur?'g':''}" role="tab" aria-selected="${k==cur}" data-k="${k}">${k}</button>`).join('');
+  $('bars').innerHTML=v.map((x,i)=>`<button type="button" class="c" aria-pressed="${i==pick}" data-i="${i}" aria-label="${cur=='Jahr'?full[i]:l[i]}, ${x} kWh"><i style="height:${x/m*94}%"></i></button>`).join('');
+  $('bl').innerHTML=l.map(x=>`<span>${x}</span>`).join('');
+  $('sl').textContent='Solar, '+(cur=='Jahr'?full[pick]:l[pick]);$('sk').textContent=v[pick]+' kWh';
+}
+$('index').addEventListener('click',e=>{const k=e.target.dataset.k;if(k)glide($('index'),()=>{cur=k;pick=per[k][1].indexOf(Math.max(...per[k][1]));slits();$('index').querySelector('[aria-selected=true]').focus()})});
+$('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;slits();$('bars').children[pick].focus()}});
+
+/* Flaps */
+const doors=[['Kellertür',1],['Haustür',0]];
+const doorUp=()=>doors.forEach((d,i)=>{const e=$('d'+i);e.setAttribute('aria-pressed',!!d[1]);e.querySelector('.v').textContent=d[1]?'Offen':'Geschlossen'});
+$('doors').innerHTML=doors.map((d,i)=>`<button type="button" class="s stack door" id="d${i}"><u class="c"><i></i></u><span class="txt"><b class="n">${d[0]}</b><span class="v"></span></span></button>`).join('');
+$('doors').addEventListener('click',e=>{const b=e.target.closest('.door');if(b){const d=doors[b.id.slice(1)];d[1]=d[1]?0:1;doorUp()}});
+
+/* First load: names are there, values are blank until they arrive */
+const wk=[18,24,9,13,27,29,21],BD=$('board'),bp=[['Router','11 W',1],['Drucker','Aus',0],['TV','64 W',1]];
+BD.innerHTML=`<div class="g stack lamp"><button type="button">${icon('floor')}<b class="n">Leselampe</b><span class="v" style="--w:2.6em"></span></button><input type="range" aria-label="Leselampe brightness"></div>
+<div class="s stack damp"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C14 54 26 62 42 58S72 53 84 59S96 61 100 57V100H0Z" fill="var(--wet2)" opacity=".6"/></svg><b class="n">Schlafzimmer</b><strong class="fig"></strong><span class="v" style="--w:6.4em"></span></div>
+<div class="s stack"><div class="row"><b class="n">Solar, Woche</b><span class="v" style="--w:3.6em"></span></div><div class="bars">${wk.map(()=>'<span class="c"><i></i></span>').join('')}</div></div>
+<div class="s list">${bp.map(p=>`<div><b class="n">${p[0]}</b><span class="v" style="--w:2.4em"></span><button type="button" class="tab" role="switch" aria-label="${p[0]}"><i></i></button></div>`).join('')}</div>`;
+[...BD.children].forEach(e=>e.insertAdjacentHTML('beforeend','<i class="beam"></i>'));
+const beams=()=>{const o=BD.getBoundingClientRect();BD.style.setProperty('--bw',o.width+'px');[...BD.children].forEach(e=>e.style.setProperty('--bx',e.getBoundingClientRect().left-o.left+'px'))};
+new ResizeObserver(beams).observe(BD);
+function load(w){
+  BD.setAttribute('aria-busy',w);BD.inert=w;const L=BD.children[0],put=['80 %','19,2<small>°</small>','48 % Feuchte','141 kWh',...bp.map(p=>p[1])];
+  BD.querySelectorAll('.v,.fig').forEach((e,i)=>e.innerHTML=w?'':put[i]);
+  L.toggleAttribute('data-on',!w);L.style.setProperty('--b',w?0:.8);const r=L.querySelector('input');r.value=w?0:80;r.style.setProperty('--p',w?'0%':'80%');
+  BD.querySelectorAll('.bars i').forEach((e,i)=>{e.style.height=w?0:wk[i]/29*94+'%';e.style.opacity=1});
+  BD.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-checked',!w&&!!bp[i][2]));
+  $('arrive').textContent=w?'Let it arrive':'Load again';if(!w)came(BD)}
+$('arrive').onclick=()=>load(BD.getAttribute('aria-busy')!='true');load(true);
+BD.addEventListener('click',e=>{const t=e.target.closest('.tab');if(t){const on=t.getAttribute('aria-checked')!='true';t.setAttribute('aria-checked',on);t.previousElementSibling.textContent=on?'12 W':'Aus'}});
+const L0=BD.children[0],l0=v=>{const r=L0.querySelector('input');r.value=v;r.style.setProperty('--p',v+'%');L0.style.setProperty('--b',v/100);lit(L0,v>0);L0.querySelector('.v').textContent=v>0?v+' %':'Aus'};
+L0.querySelector('input').oninput=e=>l0(+e.target.value);L0.querySelector('button').onclick=()=>l0(L0.hasAttribute('data-on')?0:80);
+
+/* Wish and truth: the bead moves at once, the light waits for the lamp */
+[['Flur','pendant',2000],['Garage','floor',0]].forEach(([n,ic,ms])=>{
+  $('slow').insertAdjacentHTML('beforeend',`<div class="g stack lamp"><button type="button">${icon(ic)}<b class="n">${n}</b><span class="v" role="status">Aus</span></button><input type="range" min="0" max="100" value="0" aria-label="${n} brightness"></div>`);
+  const E=$('slow').lastChild,r=E.querySelector('input'),v=E.querySelector('.v');let is=0,want=0,tm,slow;
+  const bead=x=>{r.value=x;r.style.setProperty('--p',x+'%')};bead(0);
+  const ask=x=>{want=x;bead(x);clearTimeout(tm);clearTimeout(slow);E.removeAttribute('data-fail');E.setAttribute('data-wait','');
+    slow=setTimeout(()=>v.textContent=x?is?'Wird geändert':'Schaltet ein':'Schaltet aus',300);
+    tm=setTimeout(()=>{clearTimeout(slow);E.removeAttribute('data-wait');if(ms){is=want;lit(E,is>0);E.style.setProperty('--b',is/100);v.textContent=is?is+' %':'Aus'}else{bead(is);E.setAttribute('data-fail','');v.textContent='Keine Antwort'}},ms||5000)};
+  E.querySelector('button').onclick=()=>ask((E.hasAttribute('data-wait')?want:is)?0:70);
+  r.oninput=()=>r.style.setProperty('--p',r.value+'%');r.onchange=()=>ask(+r.value)});
+
+/* Working */
+let up=41;
+$('jobs').innerHTML=[['wash','Waschmaschine','Noch 24 Minuten',68],['load','Update','',41],['robot','Sauger','Sucht die Station',null]].map(([i,n,t,p])=>`<div class="job">${icon(i)}<div class="row"><b class="n">${n}</b><span class="v"${n=='Update'?' id="upv"':''}>${t||'Lädt, 41 %'}</span></div><span class="run${p==null?' un':''}" role="progressbar" aria-label="${n}"${p==null?'':` aria-valuenow="${p}" style="--p:${p}%"`}${n=='Update'?' id="upb"':''}><i></i></span></div>`).join('');
+setInterval(()=>{up=up>=100?0:up+1;$('upv').textContent=up>=100?'Fertig':`Lädt, ${up} %`;$('upb').style.setProperty('--p',up+'%');$('upb').setAttribute('aria-valuenow',up)},700);
+
+/* Connection */
+const net=off=>{$('net').toggleAttribute('data-off',off);$('nett').setAttribute('aria-checked',!off);$('nets').textContent=off?'Keine Verbindung seit 09:12':'Verbunden';[...$('net').children].slice(1).forEach(e=>e.inert=off)};
+$('nett').onclick=()=>net(!$('net').hasAttribute('data-off'));net(true);
+$('net').querySelectorAll('.lamp').forEach(E=>{const r=E.querySelector('input'),f=v=>{r.value=v;r.style.setProperty('--p',v+'%');E.style.setProperty('--b',v/100);E.toggleAttribute('data-on',v>0);E.querySelector('.v').textContent=v>0?v+' %':'Aus'};r.oninput=()=>f(+r.value);E.querySelector('button').onclick=()=>f(E.hasAttribute('data-on')?0:70)});
+
+/* Note */
+$('seen').onclick=()=>{const n=$('note'),q=$('seen').textContent=='Gesehen';n.style.setProperty('--h',q?.5:3.4);$('seen').textContent=q?'Wieder melden':'Gesehen'};
+
+/* Sheet */
+let from=null;const shut=()=>fold($('dlg'),from).then(()=>$('dlg').close());
+$('open').onclick=$('unf').onclick=e=>{from=e.currentTarget;$('dlg').showModal();unfold($('dlg'),from,$('drows').children)};$('close').onclick=shut;
+$('alloff').onclick=()=>{lamps.forEach(l=>l.on=0);lampsUp()};
+$('dlg').addEventListener('click',e=>{if(e.target==$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shut()}});
+
+/* Motion stage: six lamps and two scenes */
+const sl=[['Flur','pendant',1],['Küche','bulb',1],['Regal','shelf',0],['Sofa','sofa',1],['Terrasse','sun',0],['Lesen','floor',1]],ST=$('stage');
+ST.innerHTML=sl.map(l=>`<button type="button" class="g stack lamp" style="--b:.6">${icon(l[1])}<b class="n">${l[0]}</b><span class="v"></span></button>`).join('')+'<button type="button" class="g key large" data-on0>Gute Nacht</button><button type="button" class="g key large" data-on1>Alles hell</button>';
+const sl1=(e,on)=>{lit(e,on);e.setAttribute('aria-pressed',!!on);e.querySelector('.v').textContent=on?'An':'Aus'};sl.forEach((l,i)=>sl1(ST.children[i],l[2]));
+ST.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('.lamp'))return sl1(b,!b.hasAttribute('data-on'));const on=b.hasAttribute('data-on1');wave(ST,x=>x.matches('.lamp')&&sl1(x,on),b)};
+/* Glide */
+const fl=[['Alle','8 von 10 offen'],['Erdgeschoss','6 von 8 offen'],['Keller','2 von 2 offen']];let fi=0;
+const flr=()=>{$('gl').innerHTML=fl.map((f,i)=>`<button type="button" role="tab" class="${i==fi?'g':''}" aria-selected="${i==fi}" data-i="${i}">${f[0]}</button>`).join('');$('gln').textContent='Jalousien';$('glv').textContent=fl[fi][1]};flr();
+$('gl').onclick=e=>{const i=e.target.dataset.i;if(i!=null&&i!=fi)glide($('gl'),()=>{fi=+i;flr();$('gl').children[fi].focus({preventScroll:true})})};
+
+/* Measuring: reads real padding and gaps from the page, so it cannot disagree with it. */
+const SP=[['Hair',4,'#8a63d2','Parts of one thing: index tabs'],['Near',8,'#3f62c9','Slits in a chart, rows in a list'],['Pair',12,'#168a96','A name and its state, two keys'],['Sheet',20,'#d63a72','Inside every sheet, and between sheets'],['Room',32,'#df7d12','A heading and what it introduces'],['Group',52,'#5f8f22','One component and the next'],['Page',84,'#7b7468','One section and the next']];
+$('steps').innerHTML=SP.map(s=>`<li style="--m:${s[2]}"><i style="width:${s[1]}px"></i><b>${s[0]}, ${s[1]}</b><span>${s[3]}</span></li>`).join('');
+const box=e=>{const r=e.getBoundingClientRect(),k=e.type=='range'?6:0;return{l:r.left,r:r.right,t:r.top+k,b:r.bottom-k}};
+function measure(scope,lay){
+  const o=lay.getBoundingClientRect(),out=[];
+  const add=(l,t,w,h,v)=>{const s=SP.find(s=>Math.abs(s[1]-v)<.6);if(s&&w>1&&h>1)out.push(`<i style="--m:${s[2]};left:${l-o.left}px;top:${t-o.top}px;width:${w}px;height:${h}px">${Math.min(w,h)>=12&&Math.max(w,h)>=18?s[1]:''}</i>`)};
+  for(const e of scope.querySelectorAll('.s,.g,.row,.keys,.slot,.job,.head,.board,.net,.set,.blinds,.lamps,.pair,.rooms,.doors,.col,.index,.bars,.txt,.lamp>button,.list>div')){
+    if(!e.offsetWidth||e.closest('dialog,.lens'))continue;
+    const c=getComputedStyle(e),r=box(e),p=['Top','Right','Bottom','Left'].map(k=>parseFloat(c['padding'+k]));
+    add(r.l,r.t,r.r-r.l,p[0],p[0]);add(r.l,r.b-p[2],r.r-r.l,p[2],p[2]);add(r.l,r.t+p[0],p[3],r.b-r.t-p[0]-p[2],p[3]);add(r.r-p[1],r.t+p[0],p[1],r.b-r.t-p[0]-p[2],p[1]);
+    if(!/flex|grid/.test(c.display))continue;
+    const k=[...e.children].filter(x=>x.offsetWidth&&getComputedStyle(x).position!='absolute').map(box);
+    for(let i=1;i<k.length;i++){const a=k[i-1],b=k[i];
+      if(b.l>=a.r-.5)add(a.r,Math.max(a.t,b.t),b.l-a.r,Math.min(a.b,b.b)-Math.max(a.t,b.t),b.l-a.r);
+      else if(b.t>=a.b-.5)add(Math.max(a.l,b.l),a.b,Math.min(a.r,b.r)-Math.max(a.l,b.l),b.t-a.b,b.t-a.b)}
+  }
+  lay.innerHTML=out.join('');
+}
+let showing=false;
+const remeasure=()=>{measure($('anat'),$('lay2'));if(showing)measure(document.querySelector('main'),$('lay'));else $('lay').innerHTML='';$('lay2').hidden=showing};
+$('meas').onclick=()=>{showing=!showing;$('meas').setAttribute('aria-pressed',showing);remeasure()};
+const mro=new ResizeObserver(remeasure);mro.observe(document.querySelector('main'));document.fonts?.ready.then(remeasure);
+
+/* Start: day in a light theme, evening in a dark one; the sun moves into place once. */
+const sys=matchMedia('(prefers-color-scheme: dark)'),isDark=()=>R.dataset.theme?R.dataset.theme=='dark':sys.matches;
+let touched=false,run=0;
+const sunTo=(a,b)=>{const id=++run,t0=performance.now();const f=n=>{if(id!=run)return;const k=cl((n-t0)/1300);setT(lp(a,b,1-((1-k)**3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+const start=()=>{if(touched)return;const b=isDark()?21.5:9.3;setT(b);if(!calm.matches)sunTo(b-2.6,b)};
+$('t').addEventListener('input',e=>{touched=true;run++;setT(+e.target.value)});
+$('now').onclick=()=>{touched=true;const n=new Date(),b=n.getHours()+n.getMinutes()/60;calm.matches?(run++,setT(b)):sunTo(T,b)};
+lampsUp();plugUp();slits();doorUp();start();
+const mo=new MutationObserver(start);mo.observe(R,{attributes:true,attributeFilter:['data-theme']});sys.addEventListener('change',start);
+}
+</script>
+</body>
+</html>
