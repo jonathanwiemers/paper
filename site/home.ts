@@ -15,6 +15,8 @@ export class Home {
   deaf = new Set<string>();
   calls: { service: string; data: object; target: object }[] = [];
   lag = 700;
+  /** Long-term statistics, when this home has any. */
+  stats?: (msg: { statistic_ids: string[]; period: string; start_time: string }) => Record<string, object[]>;
   /** Percent per second. */
   speed = 20;
   #screens: ((h: Hass) => void)[] = [];
@@ -39,7 +41,9 @@ export class Home {
       callWS: async <T>(msg: object) =>
         (msg as { type?: string }).type == "config/entity_registry/get"
           ? ({} as T)
-          : (this.#past(msg as { statistic_ids?: string[]; start_time: string; end_time: string }) as T),
+          : this.stats
+            ? (this.stats(msg as Parameters<NonNullable<Home["stats"]>>[0]) as T)
+            : (this.#past(msg as { statistic_ids?: string[]; start_time: string; end_time: string }) as T),
       connection: {
         subscribeMessage: async <T>(cb: (m: T) => void) => {
           const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString();

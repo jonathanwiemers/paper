@@ -15,7 +15,11 @@ export default defineConfig(({ mode }) => ({
     cssTarget: "safari18.2",
     license: false,
     ...(mode == "site"
-      ? { outDir: "../dist-site", emptyOutDir: true, rollupOptions: { input: ["site/index.html", "site/board.html"] } }
+      ? {
+          outDir: "../dist-site",
+          emptyOutDir: true,
+          rollupOptions: { input: ["site/index.html", "site/board.html", "site/energy.html"] },
+        }
       : {
           lib: { entry: "src/paper.ts", formats: ["es"], fileName: () => "paper.js" },
           rolldownOptions: { output: { minify: true, postBanner: notice } },
