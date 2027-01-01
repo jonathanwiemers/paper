@@ -206,6 +206,45 @@ test("a scene asks for its choices, starts once, and leaves nothing behind", asy
   await expect(page.locator("paper-board-card .wave")).toHaveCount(0);
 });
 
+test("a switch in a popup waits, says when nobody answers, and can be tried again", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await alone(page, { type: "custom:paper-switches-card", entities: ["switch.tree", "switch.porch"] });
+  await page.evaluate(() => void home.deaf.add("switch.tree"));
+  await page.locator("#alone button").click();
+  const pane = page.getByRole("dialog");
+  const tree = pane.getByRole("switch", { name: "Tree" });
+  const word = pane.locator(".item", { hasText: "Tree" }).locator(".v");
+  await tree.click();
+  await expect(tree).toHaveAttribute("data-wait");
+  await expect(tree).not.toBeChecked();
+  await expect(word).toHaveText("Turning on");
+  await page.clock.runFor(11_000);
+  await expect(word).toHaveText("No answer");
+  await expect(tree).not.toHaveAttribute("data-wait");
+  await page.evaluate(() => void home.deaf.clear());
+  await tree.click();
+  await page.clock.runFor(1_000);
+  await expect(tree).toBeChecked();
+  await page.evaluate(() => home.set({ "switch.porch": { state: "unavailable" } }));
+  await expect(pane.getByRole("switch", { name: "Porch" })).toBeDisabled();
+});
+
+test("a second tap on a choice that waits takes it back", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => void home.deaf.add("input_boolean.plugs_off"));
+  await page.locator("paper-scene-card button").click();
+  const choice = page.getByRole("dialog").getByRole("switch", { name: "All plugs off" });
+  await choice.click();
+  await expect(choice).toHaveAttribute("data-wait");
+  await choice.click();
+  await expect(choice).not.toHaveAttribute("data-wait");
+  expect(await page.evaluate(() => home.calls.map((c) => c.service))).toEqual([
+    "homeassistant.turn_on",
+    "homeassistant.turn_off",
+  ]);
+});
+
 test("without a connection the last values stay and nothing can be switched", async ({ page }) => {
   await open(page);
   await page.evaluate(() => home.set({}, { connected: false }));
@@ -234,7 +273,7 @@ test("the page shows every card once", async ({ page }) => {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("");
-    await expect(page.locator("main section")).toHaveCount(18);
+    await expect(page.locator("main section")).toHaveCount(19);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
   for (const mode of ["Loading", "Alarm", "Offline", "Everyday"]) await page.getByRole("tab", { name: mode }).click();

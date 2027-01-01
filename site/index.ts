@@ -1,6 +1,7 @@
 import "../src/paper";
 import { light } from "../src/kit/light";
 import { glide } from "../src/kit/motion";
+import { tab, turn, type Turned } from "../src/kit/tab";
 import { sheets } from "../src/ha/style";
 import type { CardConfig, Hass } from "../src/ha/types";
 import { cards, create, lines, sampleHome } from "./sample";
@@ -39,6 +40,30 @@ const list: [key: string, width: number, title: string, text: string][] = [
   ["moments", 6, "Moments", "The dark key offers what fits the hour."],
   ["choice", 6, "Choice", "One line, two keys."],
 ];
+/* Both switches in every state. These only show; the live ones are in the cards. */
+const looks: [string, Turned][] = [
+  ["Off", { on: false }],
+  ["Turning on", { on: false, wait: true }],
+  ["On", { on: true }],
+  ["No answer", { on: false, fail: true }],
+  ["Not reachable", { on: false, gone: true }],
+  ["Loading", { on: false }],
+];
+function states() {
+  const s = document.createElement("section");
+  s.style.setProperty("--n", "12");
+  s.innerHTML = `<h2>Switches, in every state</h2><p>They settle only when the device has answered.</p><div class="s looks" inert></div>`;
+  s.lastElementChild!.append(
+    ...looks.map(([name, t]) => {
+      const e = document.createElement("figure");
+      if (name == "Loading") e.setAttribute("aria-busy", "true");
+      e.innerHTML = `${tab("press", name).s}<span class="line">${tab("window", name).s}</span><figcaption>${name}</figcaption>`;
+      for (const b of e.querySelectorAll("button")) turn(b, t);
+      return e;
+    }),
+  );
+  return s;
+}
 function build(wait = false) {
   shown = [];
   main.replaceChildren(
@@ -52,6 +77,7 @@ function build(wait = false) {
       return s;
     }),
   );
+  main.append(states());
   if (!wait) for (const c of shown) c.hass = home.hass;
 }
 home.show((h) => {

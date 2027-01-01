@@ -71,7 +71,7 @@ test("keys look small and are felt a finger high, without getting in each other'
     const bad: string[] = [];
     const board = document.querySelector("paper-board-card")!.shadowRoot!;
     for (const card of board.querySelectorAll("section > *"))
-      for (const e of card.shadowRoot!.querySelectorAll<HTMLElement>(".k,.sg button,.toggle")) {
+      for (const e of card.shadowRoot!.querySelectorAll<HTMLElement>(".k,.sg button,.tab")) {
         if (!e.offsetWidth) continue;
         const r = e.getBoundingClientRect();
         const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
@@ -154,6 +154,34 @@ test("a lamp key glows after the answer, and a group has one switch", async ({ p
   await lamps.getByRole("switch", { name: "Living room, all" }).click();
   await expect(lamps.getByRole("button", { name: "Shelf" })).not.toHaveAttribute("data-on");
   await expect(lamps.getByRole("switch", { name: "Living room, all" })).not.toBeChecked();
+});
+
+test("the switch of a group waits for its lamps, and only for what would change it", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  const lamps = page.locator("paper-lamps-card");
+  const group = lamps.getByRole("switch", { name: "Living room, all" });
+  const row = lamps.locator(".line.sub", { has: page.getByRole("switch", { name: "Living room, all" }) });
+  /* Others stay on, so the group stays on. */
+  await lamps.getByRole("button", { name: "Shelf" }).click();
+  await expect(group).not.toHaveAttribute("data-wait");
+  await page.clock.runFor(1_000);
+
+  await page.evaluate(() => void home.deaf.add("switch.tv"));
+  await group.click();
+  await expect(row).toContainText("Turning off");
+  await page.clock.runFor(1_000);
+  await expect(group).toHaveAttribute("data-wait");
+  await expect(group).toBeChecked();
+  await page.clock.runFor(10_000);
+  await expect(row).toContainText("No answer");
+  await expect(group).toBeChecked();
+
+  await page.evaluate(() => void home.deaf.clear());
+  await group.click();
+  await page.clock.runFor(1_000);
+  await expect(group).not.toBeChecked();
+  await expect(row).not.toContainText("No answer");
 });
 
 test("a protected plug shows its state, has no key, and nothing switches it", async ({ page }) => {
