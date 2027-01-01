@@ -50,7 +50,7 @@ views:
 
 **Lines.** With `lines: true` a column is one sheet, and its cards draw rows on a grid of 44 points. 22 lines fill an iPad Pro 12.9. `sheet: false` puts the rows straight on the sky. Everything is operated in its row, without popups. Without `lines` a column is made of tiles, as before.
 
-**Protected plugs.** `protect` is a list of label ids of Home Assistant. What has such a label, by itself, through its device or area, or as a member of a group, is shown but has no key, and no command from the board reaches it. Scripts do what they want, so a script started from the board has to leave such plugs out itself.
+**Protected plugs.** `protect` is a list of label ids of Home Assistant. What has such a label, by itself, through its device or area, or as a member of a group, is shown but has no key, and the commands and dialogs of the cards on the board do not reach it. Two things are beyond the board: a script it starts has to leave such plugs out itself, and a card of somebody else may talk to Home Assistant on its own.
 
 `grow: true` gives a card the free height of its column, `row` puts cards side by side, and `wave: false` on the board turns off the wave of a scene. Any other card of Home Assistant can be on the board as well.
 
@@ -113,4 +113,4 @@ script:
 
 A card never claims that something worked. It shows what you asked for, waits until Home Assistant reports it, and says so when nothing answers within `timeout` seconds (default 10). A blind that stays silent is asked again after 5 and 15 seconds, unless it was moved in the meantime; a lock never is.
 
-Anything done to a lock except locking it asks first, in every card. In `paper-door-card` holding the key for about a second is the answer; letting go earlier does nothing. If the lock needs a code, Home Assistant asks for it. In `paper-watch-card`, the `tap_action` of a lock is used for opening; locking is always `lock.lock`.
+Anything done to a lock except locking it asks first, in every card. In `paper-door-card` holding the key for about a second is the answer; letting go earlier does nothing. If the lock needs a code and Home Assistant has no default for it, Home Assistant asks for it. In `paper-watch-card`, the `tap_action` of a lock is used for opening; locking is always `lock.lock`.

@@ -35,6 +35,7 @@ class Blind extends PaperCard<Config> {
   #sel = 0;
   #view?: BlindView;
   #rowsOf?: BlindLines;
+  #named = "";
   #pane?: Pane;
   #aim = new Map<string, number>();
 
@@ -62,6 +63,9 @@ class Blind extends PaperCard<Config> {
   get #all() {
     return this.#groups[0]?.items ?? [];
   }
+  #names() {
+    return this.#all.map((i) => this.name(i.entity, i.name)).join();
+  }
   get #ms() {
     return (this.config.timeout ?? 30) * 1000;
   }
@@ -73,6 +77,7 @@ class Blind extends PaperCard<Config> {
     this.#sel = Math.min(this.#sel, this.#groups.length - 1);
     this.#rowsOf?.stop();
     this.#rowsOf = undefined;
+    this.#named = this.#names();
     if (this.lines) {
       const name = (i: Item) => ({ entity: i.entity, name: this.name(i.entity, i.name) });
       this.#rowsOf = new BlindLines(this.box, {
@@ -215,7 +220,11 @@ class Blind extends PaperCard<Config> {
     return n == 0 ? this.say("closed") : n == 100 ? this.say("open") : this.say("partly", { n });
   }
   protected update() {
-    if (this.#rowsOf) return this.#rowsOf.draw();
+    if (this.#rowsOf) {
+      /* Names arrive with the entities, which may be later than the card. */
+      if (this.#named != this.#names() && !this.#rowsOf.pulling) this.build();
+      return this.#rowsOf.draw();
+    }
     const all = this.#groups[this.#sel]!.items;
     if (!this.hass) {
       this.#view!.draw({ pos: 0, goal: 0, busy: true });

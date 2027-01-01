@@ -112,7 +112,7 @@ class Lamps extends PaperCard<Config> {
     return [...l.filter((i) => this.#dims(i)), ...l.filter((i) => !this.#dims(i))];
   }
   #shapeNow() {
-    return this.#items.map((i) => `${this.#dims(i)}${this.free(i.entity)}`).join();
+    return this.#items.map((i) => `${this.#dims(i)}${this.free(i.entity)}${this.name(i.entity, i.name)}`).join();
   }
   #key(i: Item): Raw {
     const n = this.hass ? this.name(i.entity, i.name) : (i.name ?? "\u00a0");

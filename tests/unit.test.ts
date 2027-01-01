@@ -132,6 +132,28 @@ describe("asking again", () => {
   });
 });
 
+it("does not repeat a command after stop was pressed, even while the stop is on its way or fails", async () => {
+  vi.useFakeTimers();
+  for (const stop of [() => new Promise<void>((ok) => setTimeout(ok, 1_500)), () => Promise.reject(new Error("no"))]) {
+    const calls: string[] = [];
+    const attributes = { supported_features: 15, current_position: 50 };
+    const states = { b: { entity_id: "b", state: "open", attributes, last_updated: "1" } };
+    const callService = (_: string, service: string) => {
+      calls.push(service);
+      return service == "stop_cover" ? stop() : Promise.resolve();
+    };
+    const h = { states, callService, connected: true } as unknown as Hass;
+    wishes.see(h);
+    moveBlinds(h, ["b"], 100, 30_000);
+    vi.advanceTimersByTime(4_000);
+    void stopBlinds(h, ["b"]);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(calls).toEqual(["open_cover", "stop_cover"]);
+    wishes.drop("b");
+  }
+  vi.useRealTimers();
+});
+
 describe("protected plugs", () => {
   const make = (more: Partial<Hass> = {}) => {
     const sent: [string, object, object][] = [];
@@ -147,7 +169,8 @@ describe("protected plugs", () => {
         "switch.strip": { entity_id: "switch.strip", device_id: "d" },
       },
       devices: { d: { labels: ["fixed"] } },
-      areas: {},
+      areas: { office: { area_id: "office", name: "Office" } },
+      callWS: async () => undefined,
       callService: async (d: string, s: string, data: object, target: object) =>
         void sent.push([d + "." + s, data, target]),
       ...more,
@@ -166,6 +189,12 @@ describe("protected plugs", () => {
       await expect(safe.callService("switch", "turn_off", {}, { entity_id: "switch.lamp" })).rejects.toThrow();
       expect(sent).toEqual([]);
     }
+  });
+  it("are unknown while their area is not there yet", () => {
+    const entities = { "switch.lamp": { entity_id: "switch.lamp", area_id: "den" } };
+    for (const areas of [undefined, {}]) expect(make({ entities, areas }).safe.shield!("switch.lamp")).toBeUndefined();
+    const areas = { den: { area_id: "den", name: "Den", labels: ["fixed"] } };
+    expect(make({ entities, areas }).safe.shield!("switch.lamp")).toBe(true);
   });
   it("are left out of a command for several", async () => {
     const { safe, sent } = make();
@@ -186,10 +215,16 @@ describe("protected plugs", () => {
       [{}, { device_id: ["d"] }],
       [{}, { label_id: "fixed" }],
       [{ plug: "switch.pc" }, { entity_id: "script.x" }],
+      [{}, { entity_id: "switch.PC" }],
+      [{}, { entity_id: "switch.nobody_knows" }],
     ])
       await expect(safe.callService("homeassistant", "toggle", data, target)).rejects.toThrow();
     expect(sent).toEqual([]);
-    await safe.callService("light", "turn_on", {}, { area_id: "kitchen" });
+    await expect(
+      safe.callWS({ type: "execute_script", sequence: [{ target: { entity_id: "switch.pc" } }] }),
+    ).rejects.toThrow();
+    /* A room of lamps has nothing to do with its plugs. */
+    await safe.callService("light", "turn_off", {}, { area_id: "office" });
     expect(sent).toHaveLength(1);
   });
 });
@@ -217,6 +252,15 @@ describe("moments", () => {
       "night",
       undefined,
     ]);
+  });
+  it("drops a time that the sun has turned around", () => {
+    const winter = { rise: 8 * 60 + 20, set: 16 * 60 + 20 };
+    const list = [
+      { name: "morning", from: "sunrise", to: "08:00" },
+      { name: "night", from: "sunset", to: "sunrise" },
+    ];
+    const at = (h: number) => momentAt(list, new Date(2027, 0, 5, h), winter)?.name;
+    expect([9, 12, 18, 3].map(at)).toEqual([undefined, undefined, "night", "night"]);
   });
   it("counts only blinds that are neither there nor on their way", () => {
     const states = Object.fromEntries(

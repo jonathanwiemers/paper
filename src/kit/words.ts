@@ -114,6 +114,7 @@ const de = {
   nowUpOne: "1 Jalousie hoch",
   nowDown: "{n} Jalousien runter",
   nowDownOne: "1 Jalousie runter",
+  nowMoves: "Jalousien fahren",
   nowDone: "Jalousien erledigt",
   nowNothing: "Gerade nichts zu tun",
   belongs: "Zu {n} gehört",
@@ -128,6 +129,7 @@ const de = {
   free: "Entriegelt seit {t}",
   wideOpen: "Steht offen seit {t}",
   askCode: "Mit Code öffnen",
+  askLock: "Mit Code abschließen",
 };
 export type Word = keyof typeof de;
 const en: Record<Word, string> = {
@@ -245,6 +247,7 @@ const en: Record<Word, string> = {
   nowUpOne: "1 blind up",
   nowDown: "{n} blinds down",
   nowDownOne: "1 blind down",
+  nowMoves: "Blinds are moving",
   nowDone: "Blinds are done",
   nowNothing: "Nothing to do right now",
   belongs: "Part of {n}",
@@ -259,6 +262,7 @@ const en: Record<Word, string> = {
   free: "Unlocked since {t}",
   wideOpen: "Wide open since {t}",
   askCode: "Open with code",
+  askLock: "Lock with code",
 };
 export type Say = (w: Word, v?: Record<string, string | number>) => string;
 export const words =

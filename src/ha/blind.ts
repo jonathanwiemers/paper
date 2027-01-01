@@ -82,6 +82,8 @@ export function sumUp(list: One[]): BlindState {
   };
 }
 
+/** Where a blind ends up. Without a position it takes the nearer end. */
+export const reach = (e: Entity | undefined, goal: number) => (has(e, SET_POSITION) ? goal : goal >= 50 ? 100 : 0);
 export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
   const ready = ids.filter((id) => free(h, id) && !away(h.states[id]));
   /* Ends need no position, so every blind understands them. Between them, a simple blind takes the nearer end. */
@@ -89,7 +91,7 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
   const goals = new Map<string, number>();
   for (const id of ready) {
     const e = h.states[id];
-    const g = has(e, SET_POSITION) ? goal : goal >= 50 ? 100 : 0;
+    const g = reach(e, goal);
     const end = g == 100 ? "open_cover" : g == 0 ? "close_cover" : "";
     const only = has(e, SET_POSITION) && !has(e, g ? OPEN : CLOSE);
     const service = end && !only ? end : "set_cover_position";
@@ -124,6 +126,8 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
 export async function stopBlinds(h: Hass, ids: string[]) {
   const list = ids.filter((id) => free(h, id) && !away(h.states[id]) && has(h.states[id], STOP));
   if (!list.length) return;
+  /* At once: the stop may take a moment, and no repeat may come after it. */
+  list.forEach((id) => wishes.hush(id));
   const old = new Map(list.map((id) => [id, wishes.get(id)]));
   try {
     await h.callService("cover", "stop_cover", {}, { entity_id: list });

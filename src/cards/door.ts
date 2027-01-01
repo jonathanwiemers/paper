@@ -29,8 +29,11 @@ const DONE = ["unlocked", "open", "jammed"];
 class Door extends PaperCard<Config> {
   #hold?: ReturnType<typeof setTimeout>;
   #end?: () => void;
-  /** The click that ends a hold must not lock again. */
-  #held = false;
+  /** What the door was when the finger came down. A click locks only a door that was open then. */
+  #began?: string;
+  #byKey = false;
+  /** Home Assistant knows a code for this lock and adds it by itself. */
+  #ownCode = false;
 
   static getStubConfig(h: { states: object }) {
     return { entity: Object.keys(h.states).find((e) => e.startsWith("lock.")) ?? "lock.example" };
@@ -63,7 +66,8 @@ class Door extends PaperCard<Config> {
     const door = this.$(".door");
     door.onpointerdown = (ev) => {
       if (!(ev.target as Element).closest("[data-door]") || !ev.isPrimary || ev.button) return;
-      this.#held = false;
+      this.#began = this.state(this.config.entity)?.state;
+      this.#byKey = false;
       const gone = (e: PointerEvent) =>
         e.pointerId == ev.pointerId &&
         Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) > SLIP &&
@@ -73,20 +77,24 @@ class Door extends PaperCard<Config> {
     };
     door.onkeydown = (ev) => {
       if (ev.key != "Enter" && ev.key != " ") return;
-      if (!ev.repeat) this.#held = false;
-      if (this.#state() == "locked") {
+      if (!ev.repeat) this.#began = this.state(this.config.entity)?.state;
+      if (this.#state() == "locked" && !this.#code) {
         ev.preventDefault();
+        this.#byKey = true;
         if (!ev.repeat) this.#press();
       }
     };
     door.onkeyup = () => this.#release();
-    door.addEventListener("focusout", () => this.#release());
+    door.addEventListener("focusout", () => this.#byKey && this.#release());
     door.oncontextmenu = (ev) => ev.preventDefault();
     door.onclick = (ev) => {
-      if (!(ev.target as Element).closest("[data-door]") || this.#held) return;
+      if (!(ev.target as Element).closest("[data-door]")) return;
+      const began = this.#began;
+      this.#began = undefined;
       const s = this.#state();
-      if (s == "locked" && this.#code && this.hass) moreInfo(this, this.config.entity);
-      else if (DONE.includes(s ?? "")) this.#turn(true);
+      if (!s || (began && began != s)) return;
+      if (this.#code) moreInfo(this, this.config.entity);
+      else if (DONE.includes(s)) this.#turn(true);
     };
   }
   /** The state that can be acted on, or nothing while the lock is busy or not reachable. */
@@ -100,7 +108,22 @@ class Door extends PaperCard<Config> {
   /** Home Assistant asks for the code itself. */
   get #code() {
     const e = this.state(this.config.entity);
-    return !!e?.attributes.code_format && !e.attributes.has_default_code;
+    return !!e?.attributes.code_format && !this.#ownCode;
+  }
+  protected start() {
+    const { entity } = this.config;
+    type Entry = { options?: { lock?: { default_code?: string | null } } };
+    void Promise.resolve(this.hass!.callWS<Entry>({ type: "config/entity_registry/get", entity_id: entity }))
+      .then((r) => {
+        this.#ownCode = entity == this.config.entity && !!r?.options?.lock?.default_code;
+        this.refresh();
+      })
+      /* Not in the registry: then Home Assistant asks, which always works. */
+      .catch(() => undefined);
+  }
+  protected again(fresh: boolean) {
+    if (fresh) this.#ownCode = false;
+    this.start();
   }
   #press(more = () => {}) {
     this.#release();
@@ -117,7 +140,6 @@ class Door extends PaperCard<Config> {
     const sure = parseFloat(getComputedStyle(this).getPropertyValue("--sure")) || 1.1;
     this.#hold = setTimeout(() => {
       this.#release();
-      this.#held = true;
       /* It may have changed while the finger was waiting. */
       if (this.#state() == "locked") this.#turn(false);
     }, sure * 1000);
@@ -200,7 +222,7 @@ class Door extends PaperCard<Config> {
     key.hidden = !this.free(entity);
     key.disabled = this.#state() == null || s == "unknown";
     key.classList.toggle("ink", !open && !busy && !key.disabled);
-    const what = this.say(open ? (this.#code ? "askCode" : "holdOpen") : "lockDoor");
+    const what = this.say(open ? (this.#code ? "askCode" : "holdOpen") : this.#code ? "askLock" : "lockDoor");
     text(this.$(".what"), what);
     text(this.$(".sure"), open ? what : "");
     key.setAttribute("aria-label", `${this.name(entity, name)}, ${what}`);

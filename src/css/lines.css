@@ -393,6 +393,16 @@
   font-weight: 600;
 }
 
+/* On a phone the page scrolls, so only the window itself is pulled. */
+@media (width < 900px) {
+  .pull {
+    touch-action: auto;
+  }
+  .look {
+    touch-action: none;
+  }
+}
+
 /* Clock, forecast and agenda on the sky */
 .lines .line.tall {
   height: calc(var(--line) * 3);

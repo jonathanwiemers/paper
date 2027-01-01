@@ -118,9 +118,18 @@ export class BlindLines {
   /** Whoever moves a blind by hand does not want it to close by itself later. */
   #quit(ids: string[]) {
     const h = this.#o.hass();
-    for (const a of this.#o.airing)
-      if (h && ids.includes(a.entity) && minutesLeft(h.states[a.timer]) != null)
+    for (const a of this.#o.airing) {
+      if (!h || !ids.includes(a.entity)) continue;
+      const w = wishes.get(a.script);
+      const starts = w?.goal === true && w.phase != "failed";
+      /* The script may be on its way to start the timer. */
+      if (starts) {
+        wishes.drop(a.script);
+        h.callService("script", "turn_off", {}, { entity_id: a.script }).catch(() => undefined);
+      }
+      if (starts || minutesLeft(h.states[a.timer]) != null)
         h.callService("timer", "cancel", {}, { entity_id: a.timer }).catch(() => undefined);
+    }
   }
   #air(a: Airing) {
     const h = this.#o.hass();
@@ -142,6 +151,7 @@ export class BlindLines {
     const id = n?.parentElement?.dataset.id;
     const h = this.#o.hass();
     if (!n || !id || !h || !ev.isPrimary || ev.button || !h.connected || !free(h, id)) return;
+    if (innerWidth < 900 && !(ev.target as Element).closest(".look")) return;
     const b = blindOf(h, id);
     if (b.gone) return;
     this.#drop?.();
@@ -175,6 +185,9 @@ export class BlindLines {
     addEventListener("pointerup", up);
     addEventListener("pointercancel", cancel);
     this.#drop = () => end(false);
+  }
+  get pulling() {
+    return !!this.#drop;
   }
   /** The card leaves the page: a pull that has not ended is forgotten. */
   stop() {

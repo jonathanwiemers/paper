@@ -37,7 +37,9 @@ export class Home {
       callService: (domain, service, data = {}, target = {}) => this.#serve(domain, service, data, target),
       callApi: async <T>(_: string, path: string) => this.#calendar(path) as T,
       callWS: async <T>(msg: object) =>
-        this.#past(msg as { statistic_ids?: string[]; start_time: string; end_time: string }) as T,
+        (msg as { type?: string }).type == "config/entity_registry/get"
+          ? ({} as T)
+          : (this.#past(msg as { statistic_ids?: string[]; start_time: string; end_time: string }) as T),
       connection: {
         subscribeMessage: async <T>(cb: (m: T) => void) => {
           const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString();

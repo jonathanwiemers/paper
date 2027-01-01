@@ -1,5 +1,5 @@
 /* Which scene fits the hour, and how much of it is still to do. */
-import { blindOf, NEAR } from "./blind";
+import { blindOf, NEAR, reach } from "./blind";
 import { away, free, type Hass } from "./types";
 
 export interface Moment {
@@ -19,6 +19,8 @@ export interface Moment {
   choices?: { entity: string; name?: string }[];
 }
 const DAY = 24 * 60;
+/** Longer than any night between two moments. */
+const LONGEST = 20 * 60;
 const TIME = /^(?:(sunrise|sunset)(?:\s*([+-])\s*(\d{1,2}):(\d{2}))?|(\d{1,2}):(\d{2})(?::\d{2})?)$/;
 
 /** Minutes after midnight. NaN when the words are not understood. */
@@ -44,7 +46,10 @@ export function momentAt<M extends Pick<Moment, "from" | "to">>(list: M[], now: 
     if (!m.from || !m.to) return false;
     const a = minuteOf(m.from, sun);
     const b = minuteOf(m.to, sun);
-    return a <= b ? n >= a && n < b : n >= a || n < b;
+    if (a <= b) return n >= a && n < b;
+    /* sunrise to 08:00 turns around when the sun rises later. Then there is no such time today. */
+    const moves = [m.from, m.to].some((t) => t.startsWith("sun"));
+    return moves && DAY - a + b > LONGEST ? false : n >= a || n < b;
   });
 }
 /** Blinds of a moment that are neither there nor on their way. */
@@ -52,5 +57,5 @@ export const blindsLeft = (h: Hass, m: Moment) =>
   (m.blinds ?? []).filter((id) => {
     if (away(h.states[id]) || !free(h, id)) return false;
     const b = blindOf(h, id);
-    return b.unsure || b.fail || Math.abs(b.goal - (m.position ?? 0)) > NEAR;
+    return b.unsure || b.fail || Math.abs(b.goal - reach(h.states[id], m.position ?? 0)) > NEAR;
   });

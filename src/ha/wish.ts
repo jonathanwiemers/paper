@@ -30,6 +30,8 @@ type Entry = { -readonly [K in keyof Wish]: Wish[K] } & {
 
 /** How long "no answer" stays when nobody tries again. */
 const LINGER = 60_000;
+/** A tablet that slept runs its timers when it wakes up. Nobody wants that command any more. */
+const LATE = 2_000;
 
 export class Wishes extends EventTarget {
   #all = new Map<string, Entry>();
@@ -45,10 +47,13 @@ export class Wishes extends EventTarget {
     this.#all.set(key, e);
     this.#wait(key, e);
     const { again } = ask;
+    const asked = Date.now();
     e.repeats = again?.after.map((ms) =>
       setTimeout(() => {
         /* Only silence is asked again. Whoever moved or stopped it in the meantime is right. */
-        if (e.phase == "sent" && this.#hass?.connected && again.quiet(this.#hass)) again.act().catch(() => undefined);
+        const late = Date.now() - asked - ms > LATE;
+        if (!late && e.phase == "sent" && this.#hass?.connected && again.quiet(this.#hass))
+          again.act().catch(() => undefined);
       }, ms),
     );
     this.#tell();
@@ -61,6 +66,10 @@ export class Wishes extends EventTarget {
     if (this.#all.get(key) === e && (ask.enough || (this.#hass && ask.met(this.#hass)))) this.drop(key);
   }
 
+  /** Never ask again for this wish. It stays until it is answered or dropped. */
+  hush(key: string) {
+    this.#all.get(key)?.repeats?.forEach(clearTimeout);
+  }
   /** Forget a wish, for example because the blind was stopped. */
   drop(key: string) {
     if (this.#all.has(key)) {

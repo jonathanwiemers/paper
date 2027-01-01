@@ -223,7 +223,7 @@ class Watch extends PaperCard<Config> {
             ${raw(icon(this.#icon(r)))}<span class="txt"
               ><b class="n">${this.hass ? this.name(r.entity, r.name) : (r.name ?? "\u00a0")}</b
               ><span class="v">${s}</span></span
-            >${isLock(r) ? key(r, i) : ""}
+            >${isLock(r) && (!this.hass || this.free(r.entity)) ? key(r, i) : ""}
           </div>`;
       })}<i class="beam"></i>`,
     );

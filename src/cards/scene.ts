@@ -118,7 +118,7 @@ class Scene extends PaperCard<Config> {
     if (wish?.phase == "failed") this.#from = undefined;
     const runs = c.entity.startsWith("script.") && isOn(e);
     const b = this.$<HTMLButtonElement>("button");
-    b.disabled = gone;
+    b.disabled = gone || (!!this.hass && !this.free(c.entity));
     b.toggleAttribute("data-on", this.#done || runs);
     text(
       this.$("button span"),

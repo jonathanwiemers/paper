@@ -229,6 +229,56 @@ test("the door does not open when it changes or the connection ends during the h
   expect(await services(page)).toEqual([]);
 });
 
+test("a door that was unlocked elsewhere during the hold is not locked by lifting the finger", async ({ page }) => {
+  await open(page);
+  const [x, y] = await middle(page.locator("paper-door-card .hold"));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => home.set({ "lock.back_door": { state: "unlocked" } }));
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  expect(await services(page)).toEqual([]);
+});
+
+test("a lock with a code is left to Home Assistant", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    Object.assign(window, { more: [] });
+    addEventListener("hass-more-info", (e) => (window as any).more.push((e as CustomEvent).detail.entityId));
+    home.set({ "lock.back_door": { attributes: { code_format: "^\\\\d+$" } } });
+  });
+  await page.getByRole("button", { name: "Back door, Open with code" }).click();
+  expect(await page.evaluate(() => (window as any).more)).toEqual(["lock.back_door"]);
+  expect(await services(page)).toEqual([]);
+});
+
+test("no dialog of Home Assistant opens for a protected plug, whoever asks for it", async ({ page }) => {
+  await open(page);
+  const heard = await page.evaluate(() => {
+    const heard: string[] = [];
+    addEventListener("hass-more-info", (e) => heard.push((e as CustomEvent).detail.entityId));
+    const card = document.querySelector("paper-board-card")!.shadowRoot!.querySelector("paper-air-card")!;
+    for (const entityId of ["switch.freezer", "switch.star"])
+      card.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+    return heard;
+  });
+  expect(heard).toEqual(["switch.star"]);
+});
+
+test("on a phone a swipe over a name moves no blind", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const name = blind(page, "Kitchen").locator(".n");
+  await name.scrollIntoViewIfNeeded();
+  const [x, y] = await middle(name);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 60, { steps: 4 });
+  await page.mouse.up();
+  expect(await services(page)).toEqual([]);
+});
+
 test("a choice is sent once and shows what was asked", async ({ page }) => {
   await open(page);
   await page.evaluate(() => (home.hass.entities!["x"] = undefined));
@@ -248,6 +298,8 @@ test("the dark key offers what fits the hour and only moves blinds that are not 
   await key.click();
   const ids = await page.evaluate(() => home.calls[0]!.target);
   expect(ids).toEqual({ entity_id: ["cover.window", "cover.door_left", "cover.hall", "cover.bath"] });
+  await expect(key).toHaveText("Blinds are moving");
+  await page.clock.runFor(12_000);
   await expect(key).toHaveText("Blinds are done");
   await expect(key).toBeDisabled();
 });
@@ -260,7 +312,7 @@ test("the night starts without a question, and its choices are always there", as
   await page.clock.runFor(1_000);
   await expect(card.getByRole("button", { name: "Plugs off" })).toHaveAttribute("aria-pressed", "true");
   await expect(card.locator(".now")).toHaveText("Good night");
-  await card.locator(".now").click();
+  await card.locator(".now").dblclick();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await services(page)).toEqual(["homeassistant.turn_on", "script.turn_on"]);
 });

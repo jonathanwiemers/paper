@@ -1,7 +1,7 @@
 import { last, nod } from "../kit/motion";
 import { beam, head, ic, joined, sub } from "../kit/lines";
 import { fire } from "../ha/act";
-import { moveBlinds } from "../ha/blind";
+import { blindOf, moveBlinds } from "../ha/blind";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, put, text } from "../ha/html";
 import { isOn, setLamp } from "../ha/light";
@@ -20,6 +20,7 @@ interface Config {
 class Moments extends PaperCard<Config> {
   /** Where the finger was, until the start is confirmed. */
   #from?: { id: string; x: number; y: number };
+  #started = new Map<string, number>();
 
   static getStubConfig(h: { states: object }) {
     const blinds = Object.keys(h.states).filter((e) => e.startsWith("cover."));
@@ -95,6 +96,10 @@ class Moments extends PaperCard<Config> {
     if (!m.entity || away(this.state(m.entity))) return;
     const phase = wishes.get(m.entity)?.phase;
     if (phase && phase != "failed") return;
+    /* A second tap is an accident, not a second start. */
+    if (m.entity.startsWith("script.") && isOn(this.state(m.entity))) return;
+    if (Date.now() - (this.#started.get(m.entity) ?? 0) < 2_000) return;
+    this.#started.set(m.entity, Date.now());
     const r = key.getBoundingClientRect();
     const t = last();
     const here = t.x >= r.left && t.x <= r.right && t.y >= r.top && t.y <= r.bottom;
@@ -137,7 +142,9 @@ class Moments extends PaperCard<Config> {
               : (m.label ?? m.name)
         : n
           ? count
-          : this.say("nowDone");
+          : m.blinds!.some((id) => blindOf(h, id).moves)
+            ? this.say("nowMoves")
+            : this.say("nowDone");
     key.disabled = !go;
     key.classList.toggle("ink", go);
     key.toggleAttribute("data-wait", wait);
