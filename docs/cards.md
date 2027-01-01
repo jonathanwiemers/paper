@@ -83,6 +83,96 @@ Icons are either a drawing of Paper (`up`, `down`, `sofa`, `desk`, `floor`, `she
 
 The last four always draw lines. Every other card does so with `lines: true`, and then also takes `name` (agenda, climate) or `title` (watch) as its heading.
 
+Hover, touch or drag over the graph of the energy card to read the values of that time. The arrow keys work too.
+
+## Energy
+
+`paper-pages-card` is a dashboard of its own: a list of pages in glass, and one page of cards for each. Change pages with a tap, a swipe or the arrow keys, or touch the sun, the grid or the battery in the flow. Put it alone into a view of type `panel`. It is drawn for a width of 1366 and scales; on phones the cards are stacked.
+
+`source` names your sensors once, for all cards. Everything in it is optional, and what you do not have is left out. Meters have to be in the long-term statistics of Home Assistant, which is the case for every sensor with `state_class: total_increasing` or `total`. Units can be W, kW, Wh, kWh or MWh.
+
+```yaml
+views:
+  - title: Energy
+    type: panel
+    cards:
+      - type: custom:paper-pages-card
+        source:
+          home: sensor.home_power
+          solar: sensor.solar_power
+          battery: sensor.battery_power
+          grid: sensor.grid_power
+          home_energy: sensor.home_energy
+          solar_energy: sensor.solar_energy
+          import_energy: sensor.grid_import
+          export_energy: sensor.grid_export
+          charge_energy: sensor.battery_charged
+          discharge_energy: sensor.battery_discharged
+          battery_level: sensor.battery_level
+          capacity: 10
+          reserve: 5
+          price: 0.27
+        pages:
+          - name: Now
+            cards:
+              - { show: flow }
+              - { show: clock }
+              - { show: figure, value: own, size: [1, 1] }
+              - { show: figure, value: lasts, size: [1, 1] }
+              - { show: hours }
+          - name: Sun
+            door: solar
+            cards:
+              - { show: year }
+              - show: roofs
+                entities:
+                  - { entity: sensor.roof_east, name: East }
+                  - { entity: sensor.roof_west, name: West }
+              - { show: split }
+          - name: Costs
+            door: grid
+            cards:
+              - { show: cost }
+              - { show: period }
+```
+
+| `source` | Meaning |
+| --- | --- |
+| `home`, `solar`, `battery`, `grid` | Power now. `battery_charging` and `grid_import` are `negative` when your sensor counts the other way round |
+| `home_energy`, `solar_energy`, `import_energy`, `export_energy`, `charge_energy`, `discharge_energy` | Meters that only count up |
+| `battery_level`, `capacity`, `reserve` | Charge in percent, size in kWh, and the percentage that is kept |
+| `price` | Price of a kWh |
+
+`capacity`, `reserve` and `price` are a number or an entity.
+
+**Pages.** `name` and `cards` are required. `door` (`solar`, `grid` or `battery`) makes it the page the flow leads to, and gives it an icon and a value in the list. `icon` and `value` (an entity, or `entity` and `text` with words for its states; `false` for none) set your own. `cards` are views as below, or any other card with `type` and `size`. `kiosk` and `protect` work as on the board.
+
+### Views
+
+Each view is also a card of its own, `paper-insight-card`, with `show`, `source` and `name`. `size` is its width in sixths of the page and its height in steps of three lines.
+
+| `show` | What it shows | Options and what it needs |
+| --- | --- | --- |
+| `flow` | Who feeds whom, now | `home` or `grid` |
+| `period` | The same over today, 7 days, 30 days or 12 months | `import_energy` |
+| `clock` | The hours of today with noon on top, by where the power came from | `import_energy` |
+| `hours` | A punch card of the last eight days | `import_energy` |
+| `use` | What is on, and the rest without a plug | **`entities`** (power), `home` |
+| `year` | Sun and grid, week by week | `solar_energy`, `import_energy` |
+| `roofs` | A house whose roof areas glow with what they bring, under the course of the sun | **`entities`** (power of up to four areas, from east to west) |
+| `split` | Where the power of the sun went | `solar_energy` |
+| `battery` | Charge now | `battery_level`; `entities` for lines below it |
+| `level`, `days` | Charge today, and the highest charge of 30 days | `battery_level` |
+| `months` | What went in and out per month | `charge_energy`, `discharge_energy` |
+| `cost` | Paid and saved, with the period before | `import_energy`, `price` |
+| `contract` | The contract year against its plan | **`contract`** with **`used`**, **`max`**, **`start`** (`11-04`), `target`, `forecast`, `weights` (twelve numbers, or `entity` and `attribute`) |
+| `cold` | Grid against the temperature outside | **`outside`** |
+| `lines` | Sensors as lines over today | **`entities`** |
+| `facts` | Sensors as rows | **`entities`** with `text` (words for states) and `also` (more sensors that have to agree) |
+| `figure` | One number | **`entity`** with `digits`, or **`value`**: `own`, `lasts`, `base`, `peak`, `grid_change`, `solar_change`, `daylight`, `best_day`, `top_power`, `cycles`, `efficiency`; `note` |
+
+Every graph has the line with values described above. `cost` and `period` always show the same period. Before sunrise `roofs` and `split` show yesterday and say so.
+
 ### Scenes by the hour
 
 A moment has a **`name`** and **`blinds`** with a `position` (100 is open), or an **`entity`** (script or scene), or both. `from` and `to` are times such as `06:30`, `sunrise`, `sunset` or `sunset-01:00`; the dark key then offers the moment that fits now, with `icon` and, for an entity, `label`. `choices` are helpers (`input_boolean`) that the script reads; they are always visible. Nothing starts by itself.
