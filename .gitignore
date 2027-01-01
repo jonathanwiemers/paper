@@ -1,3 +1,7 @@
 /private/
 /node_modules/
+/dist/
+/dist-site/
+/test-results/
+/playwright-report/
 .DS_Store

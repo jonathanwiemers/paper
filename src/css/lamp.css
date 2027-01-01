@@ -1,0 +1,21 @@
+/* Lamp */
+.lamp {
+  --paper-b: 0;
+  min-height: 180px;
+  isolation: isolate;
+}
+.lamp.g {
+  transition:
+    --paper-b var(--turn) var(--ease),
+    box-shadow var(--pour),
+    transform var(--bounce) var(--spring);
+}
+.lamp .ic,
+.lamp .n,
+.lamp .v {
+  transition: color var(--turn);
+}
+/* The glow drains first, then the words change. Light words on a lit lamp cannot be read. */
+.lamp:has(.drain) :is(.ic, .n, .v) {
+  transition-delay: calc(var(--pour) * 0.15);
+}

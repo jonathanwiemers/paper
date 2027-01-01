@@ -1,0 +1,82 @@
+import "../src/paper";
+import { light } from "../src/kit/light";
+import { glide } from "../src/kit/motion";
+import { sheets } from "../src/ha/style";
+import type { Hass } from "../src/ha/types";
+import { cards, create, sampleHome } from "./sample";
+
+document.adoptedStyleSheets = sheets;
+const home = sampleHome();
+const main = document.querySelector("main")!;
+type Card = HTMLElement & { hass: Hass };
+let shown: Card[] = [];
+let mode = "Everyday";
+
+/* One of each. The width is in twelfths of the page. */
+const list: [key: string, width: number, title: string, text: string][] = [
+  ["clock", 4, "Clock", "Time, date, weather and the next days."],
+  ["agenda", 4, "Agenda", "Calendars. What is over steps back."],
+  ["watch", 4, "Watch", "Locks, leaks and batteries. Opening a door always asks first."],
+  ["climate", 12, "Climate", "Water rises with humidity. Too dry, damp and wet each look different."],
+  ["energy", 12, "Energy", "Power now, the energy of today and the last 12 hours."],
+  ["budget", 6, "Budget", "A yearly amount, with a mark where today should be."],
+  ["music", 6, "Music", "One player."],
+  ["lamp", 3, "Lamp", "Glows as brightly as it shines."],
+  ["living", 3, "Lamp without a slider", "For plugs and groups."],
+  ["tile", 3, "Tile", "One state. Lit means yes."],
+  ["switches", 3, "Switches", "Opens the list of lights and plugs."],
+  ["blinds", 6, "Blinds", "Five heights, or pull the grip. One by one opens every single blind."],
+  ["scene", 6, "Scene", "Asks what to do, then starts it."],
+];
+function build(wait = false) {
+  shown = [];
+  main.replaceChildren(
+    ...list.map(([key, n, title, text]) => {
+      const s = document.createElement("section");
+      s.style.setProperty("--n", String(n));
+      s.innerHTML = `<h2>${title}</h2><p>${text}</p>`;
+      const c = create(cards[key]!) as Card;
+      s.append(c);
+      shown.push(c);
+      return s;
+    }),
+  );
+  if (!wait) for (const c of shown) c.hass = home.hass;
+}
+home.show((h) => {
+  if (mode != "Loading") for (const c of shown) c.hass = h;
+});
+
+const tabs = document.getElementById("mode")!;
+const draw = () =>
+  (tabs.innerHTML = ["Everyday", "Loading", "Alarm", "Offline"]
+    .map(
+      (m) =>
+        `<button type="button" role="tab" aria-selected="${m == mode}" class="${m == mode ? "g" : ""}">${m}</button>`,
+    )
+    .join(""));
+tabs.onclick = (ev) => {
+  const b = (ev.target as Element).closest("button");
+  if (!b || b.textContent == mode) return;
+  const before = mode;
+  const next = b.textContent!;
+  glide(tabs, () => {
+    mode = next;
+    draw();
+  });
+  if (mode == "Loading" || before == "Loading") build(mode == "Loading");
+  home.set({ "binary_sensor.leak": { state: mode == "Alarm" ? "on" : "off" } }, { connected: mode != "Offline" });
+};
+
+const slider = document.querySelector<HTMLInputElement>("#t")!;
+const time = () => {
+  const t = Number(slider.value);
+  slider.style.setProperty("--p", (t / 24) * 100 + "%");
+  for (const [k, v] of Object.entries(light(t).vars)) document.documentElement.style.setProperty("--" + k, v);
+  home.sun(t);
+};
+slider.value = matchMedia("(prefers-color-scheme: dark)").matches ? "21.5" : "9.7";
+slider.oninput = time;
+draw();
+build();
+time();

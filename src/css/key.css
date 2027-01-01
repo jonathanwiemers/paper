@@ -1,0 +1,35 @@
+/* Key */
+.key {
+  --h: 1.6;
+  border-radius: var(--round);
+  flex: 1;
+  min-height: var(--finger);
+  padding: 0 var(--sheet);
+  text-align: center;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.key.large {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pair);
+  --h: 3;
+  min-height: var(--thumb);
+  font-size: var(--f20);
+  font-weight: 600;
+}
+.key:active,
+.key.down,
+.key[aria-pressed="true"] {
+  --h: 0;
+  transform: translateY(1px);
+  transition-duration: var(--press);
+  box-shadow:
+    inset calc(var(--sx) * 2px) calc(var(--sy) * 2px) 5px rgb(var(--shc) / calc(var(--sha) * 1.6)),
+    calc(var(--sx) * 0.9px) calc(var(--sy) * 0.9px) 0 rgb(255 255 255 / var(--rim));
+}
+.keys {
+  display: flex;
+  gap: var(--pair);
+}

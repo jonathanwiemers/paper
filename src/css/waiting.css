@@ -1,0 +1,184 @@
+/* Waiting */
+/* Blank: a value nobody knows yet is pressed into the sheet, exactly as tall as its letters. Any empty value does this by itself. */
+.v:empty,
+.fig:empty {
+  height: 0.703em;
+  width: var(--w, 5em);
+  max-width: 100%;
+  border-radius: var(--round);
+  background: var(--deep);
+  box-shadow:
+    inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 2px rgb(var(--shc) / var(--sha)),
+    calc(var(--sx) * 0.8px) calc(var(--sy) * 0.8px) 0 rgb(255 255 255 / var(--rim));
+}
+.fig:empty {
+  --w: 2.3em;
+}
+/* Beam: one light crosses the whole board. Each sheet shows its own part of it, so they all stay in step. */
+.beam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity var(--turn);
+}
+.win .beam {
+  z-index: 1;
+}
+.beam::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--bx) * -1);
+  width: var(--bw);
+  background: linear-gradient(
+    calc(90deg + var(--dir) * 14deg),
+    transparent 30%,
+    var(--shade) 40%,
+    var(--beam) 50%,
+    var(--shade) 60%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+}
+[aria-busy="true"] .beam {
+  opacity: 1;
+}
+[aria-busy="true"] .beam::before {
+  animation: pass var(--pass) cubic-bezier(0.45, 0.1, 0.55, 0.9) var(--late, 0s) infinite;
+}
+@keyframes pass {
+  from {
+    transform: translateX(calc(var(--dir) * -72%));
+  }
+  to {
+    transform: translateX(calc(var(--dir) * 72%));
+  }
+}
+[aria-busy="true"] .tab i {
+  opacity: 0;
+}
+[aria-busy="true"] .damp path {
+  transform: translateY(100%);
+}
+[aria-busy="true"] input::-webkit-slider-thumb {
+  opacity: 0;
+}
+[aria-busy="true"] input::-moz-range-thumb {
+  opacity: 0;
+}
+[aria-busy="true"] .ic {
+  opacity: 0.55;
+}
+/* Only at the moment of arrival, so a value never depends on an animation to be seen */
+[data-came] .v,
+[data-came] .fig,
+[data-came] .tab i {
+  animation: ink var(--turn) var(--ease);
+}
+@keyframes ink {
+  from {
+    opacity: 0;
+  }
+}
+/* Wish: a glint runs round the glass until the device answers */
+.lamp::before,
+.win::before {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: var(--mark);
+  opacity: 0;
+  transition: opacity var(--turn);
+  background: conic-gradient(from var(--paper-go), transparent 58%, var(--glint) 92%, transparent);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.lamp[data-wait]::before,
+.win[data-wait]::before {
+  opacity: 1;
+  transition-delay: var(--patience);
+  animation: go 1.6s linear infinite;
+}
+@keyframes go {
+  to {
+    --paper-go: 360deg;
+  }
+}
+.win[data-fail] .goal {
+  opacity: 0;
+}
+.blind[data-fail] .v,
+.lamp[data-fail] .v {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Working: a slot without a bead, because there is nothing to hold */
+.run {
+  display: block;
+  height: 10px;
+  border-radius: var(--round);
+  overflow: hidden;
+  background: var(--deep);
+  box-shadow:
+    inset calc(var(--sx) * 2px) calc(var(--sy) * 2px) 3px rgb(var(--shc) / calc(var(--sha) * 1.9)),
+    calc(var(--sx) * 0.8px) calc(var(--sy) * 0.8px) 0 rgb(255 255 255 / var(--rim));
+}
+.run i {
+  display: block;
+  height: 100%;
+  width: var(--p);
+  border-radius: var(--round);
+  background: var(--ink);
+  transition: width 0.6s linear;
+}
+.run.un i {
+  width: 34%;
+  background: linear-gradient(90deg, transparent, var(--ink) 50%, transparent);
+  animation: un 2s cubic-bezier(0.45, 0.1, 0.55, 0.9) infinite alternate;
+}
+@keyframes un {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(224%);
+  }
+}
+/* Frost: glass you cannot use turns matt and lies flat */
+[data-off] .g {
+  --h: 0;
+  background: var(--grain), color-mix(in srgb, var(--paper) 62%, transparent);
+  box-shadow: 0 0 0 0.5px rgb(var(--shc) / calc(var(--sha) * 0.9));
+}
+[data-off] .g::after {
+  opacity: 0.25;
+}
+[data-off] .lamp[data-on] {
+  background: var(--grain), linear-gradient(var(--ang), var(--dull), var(--dull2));
+}
+[data-off] .lamp[data-on] .v {
+  color: var(--onlit);
+}
+[data-off] .lamp input {
+  --fill: rgb(255 255 255/0.6);
+  --fill2: rgb(255 255 255/0.6);
+}
+[data-off] input::-webkit-slider-thumb {
+  box-shadow: none;
+  background: var(--part);
+}
+[data-off] input::-moz-range-thumb {
+  box-shadow: none;
+  background: var(--part);
+}

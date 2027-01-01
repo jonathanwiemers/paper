@@ -1,24 +1,28 @@
-# Paper
+<p align="center">
+  <img src="docs/img/icon.svg" width="128" alt="" />
+</p>
+<h1 align="center">Paper</h1>
+<p align="center">Paper and glass cards for Home Assistant, lit by one sun.</p>
 
-Paper and glass cards for Home Assistant, lit by one sun.
+<p align="center">
+  <a href="https://jonathanwiemers.github.io/paper/">
+    <img src="docs/img/paper.gif" width="760" alt="A Paper dashboard from noon to night: blinds close, the light turns from day to dusk to dark, lamps glow when they are switched on, and a good night scene turns everything off." />
+  </a>
+</p>
 
-Paper is for reading, glass is for touching. Shadows, tints and highlights follow the real time of day, whatever is switched on glows, and every wait has its own state. Made for wall tablets first.
+## Install
 
-**Status: design phase.** There is nothing to install yet. The first installable version is described in [docs/specs/first-dashboard.spec.md](docs/specs/first-dashboard.spec.md).
+Paper is installed from the Marketplace, which is part of Home Assistant since 2026.11.
 
-## Look at the design system
+1. Open **Settings**, **Marketplace** and select **Add from link** in the upper right corner.
+2. Enter `https://github.com/jonathanwiemers/paper` and select **Add**. If you are asked for a type, choose **Dashboard**. The first time, Home Assistant also asks you to connect GitHub.
+3. Open **Paper** in the list and select **Install**.
+4. Reload the browser.
 
-Open `design/index.html` in a browser. Drag the time of day, use the components, and press Measure to see every gap and padding.
+The cards are now in the card picker of every dashboard. [All cards and their options](docs/cards.md)
 
-| File | What it holds |
-| --- | --- |
-| `design/paper.css` | Tokens, materials, components, waiting states |
-| `design/paper.js` | Light engine, icons, motion, blind and climate tile |
-| `design/index.html` | The live component sheet |
+New versions appear under **Settings**, **Updates**.
 
-## Rules
+## Licence
 
-- No framework and no CSS library. Everything is drawn for Paper.
-- Every distance, corner, line and duration is a token in `paper.css`.
-- Nothing needs an animation to be seen or used. Reduced motion is respected.
-- All names and numbers in this repository are samples.
+MIT. The bundled font [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) is under the SIL Open Font License 1.1. [How to develop](docs/develop.md)

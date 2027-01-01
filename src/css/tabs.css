@@ -1,0 +1,36 @@
+/* Index and slits */
+.index {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: var(--hair);
+  padding: var(--hair);
+  border-radius: var(--round);
+  align-self: flex-start;
+  margin-bottom: var(--sheet);
+}
+.index button {
+  min-height: var(--finger);
+  padding: 0 var(--sheet);
+  border-radius: var(--round);
+  color: var(--soft);
+  font-size: var(--f15);
+  font-weight: 500;
+}
+.index .g {
+  --h: 1;
+  color: var(--ink);
+}
+/* The pill slides to its new place */
+.index .pill {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--round);
+}
+.index.gliding button.g {
+  background: none;
+  box-shadow: none;
+}
+.index.gliding button.g::after {
+  display: none;
+}

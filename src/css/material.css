@@ -1,0 +1,82 @@
+/* Sheet and cut: the two primitives every component is made of */
+.s {
+  --h: 2;
+  background: var(--grain), linear-gradient(var(--ang), var(--paper), var(--paperlo));
+  border-radius: var(--corner);
+  transition:
+    box-shadow var(--press),
+    transform var(--press);
+  box-shadow:
+    inset calc(var(--sx) * 0.9px) calc(var(--sy) * 0.9px) 0 rgb(255 255 255 / var(--rim)),
+    0 0 1px rgb(var(--shc) / calc(var(--sha) * 1.8)),
+    calc(var(--sx) * var(--h) * 1px) calc(var(--sy) * var(--h) * 1px) calc(var(--h) * 1.4px)
+      rgb(var(--shc) / var(--sha)),
+    calc(var(--sx) * var(--h) * 4.5px) calc(var(--sy) * var(--h) * 4.5px) calc(var(--h) * 7px) calc(var(--h) * -1px)
+      rgb(var(--shc) / var(--sha));
+}
+/* Glass: for everything you touch. It has no grain, takes its tint from the sky and lets light through its edges. */
+.g {
+  --h: 2;
+  border-radius: var(--corner);
+  background: linear-gradient(var(--ang), rgb(255 255 255 / var(--g1)), var(--gt));
+  transition:
+    box-shadow var(--turn),
+    transform var(--bounce) var(--spring);
+  box-shadow:
+    0 0 0 0.5px rgb(var(--shc) / calc(var(--sha) * 0.7)),
+    inset calc(var(--sx) * 1.6px) calc(var(--sy) * 1.6px) 1.5px rgb(255 255 255 / var(--gr)),
+    inset calc(var(--sx) * -9px) calc(var(--sy) * -9px) 16px -9px rgb(255 255 255 / var(--gr)),
+    calc(var(--sx) * var(--h) * 1px) calc(var(--sy) * var(--h) * 1px) calc(var(--h) * 2px)
+      rgb(var(--shc) / calc(var(--sha) * 0.9)),
+    calc(var(--sx) * var(--h) * 5px) calc(var(--sy) * var(--h) * 5px) calc(var(--h) * 9px) calc(var(--h) * -1px)
+      rgb(var(--shc) / calc(var(--sha) * 0.9));
+}
+.c {
+  background: var(--deep);
+  border-radius: var(--inner);
+  box-shadow:
+    inset calc(var(--sx) * 3px) calc(var(--sy) * 3px) 5px rgb(var(--shc) / calc(var(--sha) * 1.9)),
+    calc(var(--sx) * 0.9px) calc(var(--sy) * 0.9px) 0 rgb(255 255 255 / var(--rim));
+}
+.s,
+.g {
+  position: relative;
+}
+/* Edge: bright where light enters, thin along the sides, a trace of colour where it leaves */
+.s::after,
+.g::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: var(--fine);
+  background: linear-gradient(var(--ang), var(--e1), var(--e2) 38%, var(--e2) 62%, var(--e3) 84%, var(--e4));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.s::after {
+  opacity: 0.6;
+}
+.gone::after {
+  display: none;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sheet);
+  padding: var(--sheet);
+}
+.blur {
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+/* Glass that floats above other things must be readable on its own; the blur only makes it nicer */
+.g.blur {
+  background: linear-gradient(var(--ang), var(--pane1), var(--pane2));
+}

@@ -1,0 +1,18 @@
+/* Everything a card needs. One file per component; the order matters only for the last three. */
+@import "./tokens.css";
+@import "./text.css";
+@import "./material.css";
+@import "./motion.css";
+@import "./key.css";
+@import "./slot.css";
+@import "./lamp.css";
+@import "./blind.css";
+@import "./tab.css";
+@import "./air.css";
+@import "./ridge.css";
+@import "./tabs.css";
+@import "./note.css";
+@import "./pane.css";
+@import "./waiting.css";
+@import "./corner.css";
+@import "./calm.css";

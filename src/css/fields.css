@@ -1,0 +1,16 @@
+/* Registered so the browser can animate them. They only register on a document, never inside a card. */
+@property --paper-r {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 130%;
+}
+@property --paper-b {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --paper-go {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
