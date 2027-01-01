@@ -18,11 +18,14 @@ export interface Ask {
   /** A command that was carried out is answer enough, because the goal cannot be seen. */
   enough?: boolean;
   ms?: number;
+  /** Asks again after these times, as long as the device has not reacted in any way. Never for a lock. */
+  again?: { after: number[]; quiet(h: Hass): boolean; act(): Promise<unknown> };
 }
 type Entry = { -readonly [K in keyof Wish]: Wish[K] } & {
   ask: Ask;
   seen: unknown;
   timer?: ReturnType<typeof setTimeout>;
+  repeats?: ReturnType<typeof setTimeout>[];
 };
 
 /** How long "no answer" stays when nobody tries again. */
@@ -41,6 +44,13 @@ export class Wishes extends EventTarget {
     const e: Entry = { goal: ask.goal, phase: "sent", ask, seen: this.#hass && ask.trace?.(this.#hass) };
     this.#all.set(key, e);
     this.#wait(key, e);
+    const { again } = ask;
+    e.repeats = again?.after.map((ms) =>
+      setTimeout(() => {
+        /* Only silence is asked again. Whoever moved or stopped it in the meantime is right. */
+        if (e.phase == "sent" && this.#hass?.connected && again.quiet(this.#hass)) again.act().catch(() => undefined);
+      }, ms),
+    );
     this.#tell();
     try {
       await ask.act();
@@ -89,12 +99,15 @@ export class Wishes extends EventTarget {
   }
   #fail(key: string, e: Entry) {
     clearTimeout(e.timer);
+    e.repeats?.forEach(clearTimeout);
     e.phase = "failed";
     e.timer = setTimeout(() => this.drop(key), LINGER);
     this.#tell();
   }
   #end(key: string) {
-    clearTimeout(this.#all.get(key)?.timer);
+    const e = this.#all.get(key);
+    clearTimeout(e?.timer);
+    e?.repeats?.forEach(clearTimeout);
     this.#all.delete(key);
   }
   #tell() {

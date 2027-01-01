@@ -1,6 +1,6 @@
 /* Blinds of Home Assistant. Position 100 is open. Blinds without a position only know open and closed. */
 import type { BlindState } from "../kit/blind";
-import { away, type Entity, type Hass } from "./types";
+import { away, free, type Entity, type Hass } from "./types";
 import { wishes } from "./wish";
 
 const OPEN = 1;
@@ -8,7 +8,9 @@ const CLOSE = 2;
 const SET_POSITION = 4;
 const STOP = 8;
 /** A motor rarely stops exactly where it was told to. */
-const NEAR = 3;
+export const NEAR = 3;
+/** A command can get lost on its way by radio. */
+const AGAIN = [5_000, 15_000];
 
 export interface One {
   pos: number;
@@ -81,7 +83,7 @@ export function sumUp(list: One[]): BlindState {
 }
 
 export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
-  const ready = ids.filter((id) => !away(h.states[id]));
+  const ready = ids.filter((id) => free(h, id) && !away(h.states[id]));
   /* Ends need no position, so every blind understands them. Between them, a simple blind takes the nearer end. */
   const calls = new Map<string, string[]>();
   const goals = new Map<string, number>();
@@ -95,11 +97,12 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
     calls.set(service, [...(calls.get(service) ?? []), id]);
   }
   for (const [service, list] of calls) {
-    const sent = h.callService("cover", service, service == "set_cover_position" ? { position: goal } : {}, {
-      entity_id: list,
-    });
+    const send = (entity_id: string[]) =>
+      h.callService("cover", service, service == "set_cover_position" ? { position: goal } : {}, { entity_id });
+    const sent = send(list);
     for (const id of list) {
       const g = goals.get(id)!;
+      const before = h.states[id]!.last_updated;
       void wishes.ask(id, {
         goal: g,
         ms,
@@ -111,6 +114,7 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
         busy: (n) => !!n.states[id] && way(n.states[id]) != 0,
         enough: unsure(h.states[id]!),
         act: () => sent,
+        again: { after: AGAIN, quiet: (n) => n.states[id]?.last_updated === before, act: () => send([id]) },
       });
     }
   }
@@ -118,7 +122,7 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
 
 /** One blind that cannot stop would make Home Assistant refuse the command for all of them. */
 export async function stopBlinds(h: Hass, ids: string[]) {
-  const list = ids.filter((id) => !away(h.states[id]) && has(h.states[id], STOP));
+  const list = ids.filter((id) => free(h, id) && !away(h.states[id]) && has(h.states[id], STOP));
   if (!list.length) return;
   const old = new Map(list.map((id) => [id, wishes.get(id)]));
   try {
