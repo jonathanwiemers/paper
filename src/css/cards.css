@@ -164,6 +164,11 @@ button:disabled {
   gap: var(--near);
   align-items: center;
 }
+/* A day without times needs no room for them. */
+.day:not(:has(.ev > .v:first-child)) .ev {
+  grid-template-columns: auto 1fr;
+  gap: var(--pair);
+}
 .ev b {
   --lh: 1.35;
   display: block;
