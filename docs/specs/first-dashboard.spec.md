@@ -1,6 +1,6 @@
 # First dashboard
 
-Status: waiting for approval
+Status: approved 2027-01-01
 
 ## Problem
 
@@ -21,13 +21,13 @@ The design system exists as a web page with sample values. Home Assistant cannot
 
 ## Approach
 
-**Plain custom elements.** TypeScript, bundled by esbuild into one file, `dist/paper.js`. No runtime dependencies. The name of the file has to match the repository for HACS.
+**Plain custom elements.** TypeScript, built by Vite into one file, `dist/paper.js`. No runtime dependencies. The name of the file has to match the repository for HACS.
 
-**One stylesheet.** `paper.css` is built into the bundle and shared by all cards through `adoptedStyleSheets`. The font (Schibsted Grotesk, open licence) is bundled too, so a tablet makes no request to a font service.
+**One stylesheet.** Plain CSS, one file per component, bundled and minified by Lightning CSS. No Sass: nesting, variables and colour mixing are part of CSS now, and the tokens have to stay variables because the light changes them while the page is open. All cards share the result through `adoptedStyleSheets`. The font (Schibsted Grotesk, open licence) is bundled too, so a tablet makes no request to a font service.
 
-**One sun.** The light engine writes its tokens to the page root and follows `sun.sun`. Without that entity it uses the clock.
+**One sun.** The light engine writes its tokens to one stylesheet that only Paper cards use, so nothing leaks into Home Assistant or other cards. Sunrise and sunset come from `sun.sun`. Without that entity it uses the clock.
 
-**One board.** A view type, `custom:paper-board`, places the cards in columns and fills the screen. It owns what crosses cards: the loading beam, the wave of a scene, and the single popup. Every card also works in a normal sections view, without the wave.
+**One board.** `custom:paper-board-card` in a view of type `panel` places the cards in columns and fills the screen. It owns what crosses cards: the size, the loading beam and the wave of a scene. Every card also works in a normal view, without the wave. It was planned as a custom view type; a card is the more stable interface in Home Assistant and does the same.
 
 **Wish and truth.** All switching goes through one small module. It stores what was asked, shows it at once, and waits for the entity to report it. After 10 s (blinds 30 s) it gives up and offers to try again. Cards never assume that a command worked.
 
@@ -52,25 +52,26 @@ All card names start with `paper-` and end with `-card`, which keeps them clear 
 
 ## Constraints
 
-- The first target is Safari on an iPad Pro 12.9. The generation is not known yet, so features newer than iPadOS 16 need a fallback.
+- The first target is Safari on an iPad Pro 12.9. It is the model from 2018 on its newest iPadOS, so features up to Safari 18.2 are used without a fallback.
 - No entity names, room names or other details of a real home in this repository. Real dashboards live in Home Assistant only.
 - Unlocking always asks first.
 
 ## Affected files
 
-`src/` (cards, board, light, wish), `design/` (stays the reference), `hacs.json`, `package.json`, `.github/workflows/` (check on every push, build on a tag), `README.md`.
+- `src/kit` (light, motion, icons, blind, climate), `src/css` (the design system), `src/ha` (waiting, actions, popups, base card), `src/cards`
+- `site/`: one simple page with every card, and a whole board, both on a made-up home. Published with GitHub Pages and used by the browser tests. It replaces the long component sheet in `design/`.
+- `hacs.json`, `package.json`, `.github/workflows/ci.yml`, `README.md`, `LICENSE`
 
 ## Risks
 
 - **Speed on the tablet.** Many shadows and one wave across the board. Measured on the device before the release; the wave and the blur can be switched off.
-- **Custom view types** are less stable in Home Assistant than cards. The board is kept small, and cards do not depend on it.
-- **History for the chart** comes from the recorder. The card loads it once and then adds live values.
+- **History for the chart** comes from the recorder. The card reads five minute averages every five minutes and adds the live value.
 
 ## Test plan
 
 - Unit tests: light engine at fixed times, wish module (answer, no answer, changed mind, lost connection), climate limits.
-- Browser tests against a fake Home Assistant: every card in every waiting state, nothing moves when values arrive, no clipped text at tablet sizes.
-- Screenshots in Chromium and WebKit for visual review.
+- Browser tests in Chromium and WebKit against the made-up home: waiting, no answer, switching, stopping, asking before opening a door, no clipped text at tablet sizes, nothing moves when values change.
+- Contrast of text at every hour, and no distance or corner outside the design system.
 - On the tablet: one day next to the current dashboard before switching over.
 
 ## Delivery
@@ -78,6 +79,6 @@ All card names start with `paper-` and end with `-card`, which keeps them clear 
 1. **0.1.0**, one pull request: everything above. Installed through HACS, then a new dashboard is created next to the existing ones.
 2. **0.2.0**: visual editors, room history popup, energy cost popup.
 
-## Open
+## Releases
 
-- Licence for the public repository.
+A new `version` in `package.json` on `main` becomes a GitHub release with `paper.js` once all checks pass. HACS offers it as an update.
