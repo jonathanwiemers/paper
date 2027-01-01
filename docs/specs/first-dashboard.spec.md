@@ -81,4 +81,4 @@ All card names start with `paper-` and end with `-card`, which keeps them clear 
 
 ## Releases
 
-A new `version` in `package.json` on `main` becomes a GitHub release with `paper.js` once all checks pass. HACS offers it as an update.
+A new `version` in `package.json` on `main` becomes a GitHub release with `paper.js` once all checks pass. The Marketplace of Home Assistant (HACS until 2026.10) offers it as an update.

@@ -118,6 +118,7 @@ export class Home {
     if (domain == "script" || domain == "scene") {
       this.set({ [id]: { state: "on" } });
       setTimeout(() => this.set({ [id]: { state: "off" } }), 1500);
+      if (id == "script.good_night") this.#sleep();
     } else if (domain == "cover") {
       const goal = { open_cover: 100, close_cover: 0, set_cover_position: data.position as number }[service];
       if (goal != null) this.#move(id, goal);
@@ -138,6 +139,14 @@ export class Home {
           attributes: data.brightness_pct ? { brightness: Math.round(data.brightness_pct * 2.55) } : {},
         },
       });
+  }
+  /** Does what was chosen before the start. */
+  #sleep() {
+    const chosen = (id: string) => this.hass.states[`input_boolean.${id}`]?.state == "on";
+    const of = (domain: string) => Object.keys(this.hass.states).filter((id) => id.startsWith(domain + "."));
+    const off = [...(chosen("lights_off") ? of("light") : []), ...(chosen("plugs_off") ? of("switch") : [])];
+    this.set(Object.fromEntries(off.map((id) => [id, { state: "off" }])));
+    if (chosen("blinds_down")) for (const id of of("cover")) this.#move(id, 0);
   }
   #stop(id: string) {
     clearInterval(this.#runs.get(id));

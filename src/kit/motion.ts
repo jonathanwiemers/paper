@@ -81,9 +81,11 @@ addEventListener(
 export function lit(e: HTMLElement, on: unknown) {
   on = !!on;
   if (e.hasAttribute("data-on") == on) return;
+  const moves = !still() && performance.now() - touch.t <= 4000;
+  /* Measured first: measuring after the switch would start the change of colour before the light is there. */
+  let [x, y] = moves ? within(e, touch.x, touch.y) : [0, 0];
   e.toggleAttribute("data-on", !!on);
-  if (still() || performance.now() - touch.t > 4000) return;
-  let [x, y] = within(e, touch.x, touch.y);
+  if (!moves) return;
   if (x < 0 || x > 100 || y < 0 || y > 100) [x, y] = [50, 60];
   e.querySelectorAll(".pour").forEach((p) => p.remove());
   const i = mark("pour " + (on ? "fill" : "drain"), x, y);

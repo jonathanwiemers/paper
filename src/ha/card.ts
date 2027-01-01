@@ -163,6 +163,6 @@ export function card(type: string, name: string, description: string, c: CustomE
     type,
     name: "Paper " + name,
     description,
-    documentationURL: "https://github.com/jonathanwiemers/paper#cards",
+    documentationURL: "https://github.com/jonathanwiemers/paper/blob/main/docs/cards.md",
   });
 }

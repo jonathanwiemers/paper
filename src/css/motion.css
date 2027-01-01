@@ -68,7 +68,7 @@
     transparent calc(var(--paper-r) + 34%)
   );
   mask: radial-gradient(circle at var(--x) var(--y), #000 var(--paper-r), transparent calc(var(--paper-r) + 34%));
-  animation: fill var(--pour) var(--ease) both reverse;
+  animation: drain var(--pour) var(--ease) both;
 }
 @keyframes fill {
   from {
@@ -76,6 +76,14 @@
   }
   to {
     --paper-r: 110%;
+  }
+}
+@keyframes drain {
+  from {
+    --paper-r: 110%;
+  }
+  to {
+    --paper-r: -34%;
   }
 }
 .lamp > button {
