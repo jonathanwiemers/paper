@@ -320,3 +320,40 @@ test("a lamp that does not know its state can still be switched", async ({ page 
   await lamp.click();
   await expect(lamp).toHaveAttribute("data-on");
 });
+
+test("rooms appear when their states come late, and stay when states go missing", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  const names = await page.evaluate(() => {
+    const device = { d1: { area_id: "bath" } };
+    const entities = { h: { entity_id: "sensor.bath_humidity", device_id: "d1" } };
+    const more = { entities, devices: device, areas: { bath: { area_id: "bath", name: "Late bath" } } };
+    const e = document.createElement("paper-air-card") as any;
+    e.id = "alone";
+    e.setConfig({ type: "x" });
+    const states = home.hass.states;
+    e.hass = { ...home.hass, ...more, states: {} };
+    document.body.append(e);
+    Object.assign(window, { late: (on: boolean) => (e.hass = { ...home.hass, ...more, states: on ? states : {} }) });
+    return e.shadowRoot.querySelectorAll(".n").length;
+  });
+  expect(names).toBe(0);
+  await page.evaluate(() => (window as any).late(true));
+  await page.clock.runFor(6_000);
+  await expect(page.locator("#alone")).toContainText("Late bath");
+});
+
+test("a brightness that is set by a tile counts as an answer", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  const tap_action = {
+    action: "perform-action",
+    perform_action: "light.turn_on",
+    data: { brightness_pct: 30 },
+    target: { entity_id: "light.floor" },
+  };
+  await alone(page, { type: "custom:paper-tile-card", entity: "light.floor", tap_action });
+  await page.locator("#alone button").click();
+  await page.clock.runFor(11_000);
+  await expect(page.locator("#alone .v")).toHaveText("On");
+});

@@ -23,7 +23,7 @@ export function tap(from: HTMLElement, h: Hass, id: string, a: Action, o: TapOpt
       return;
     }
     /* The question may have been open for a while, so the state is read now. */
-    const state = (n: Hass) => `${n.states[id]?.state}|${n.states[id]?.last_changed}`;
+    const state = (n: Hass) => `${n.states[id]?.state}|${n.states[id]?.last_updated}`;
     const before = state((from as { hass?: Hass }).hass ?? h);
     /* An action for something else says nothing about this entity. Then it is enough that it was carried out. */
     const own = o.change || a.action == "toggle" || names(a, id + '"');

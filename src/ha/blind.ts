@@ -74,6 +74,7 @@ export function sumUp(list: One[]): BlindState {
     goal: mean((b) => b.goal),
     sent: waits.length > 0 && waits.every((b) => b.sent),
     fail: !waits.length && known.some((b) => b.fail),
+    stops: !waits.length || waits.some((b) => b.stops),
     rough: known.some((b) => !b.exact),
     unsure: known.length > 0 && known.every((b) => b.unsure),
   };
@@ -119,10 +120,12 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
 export async function stopBlinds(h: Hass, ids: string[]) {
   const list = ids.filter((id) => !away(h.states[id]) && has(h.states[id], STOP));
   if (!list.length) return;
+  const old = new Map(list.map((id) => [id, wishes.get(id)]));
   try {
     await h.callService("cover", "stop_cover", {}, { entity_id: list });
   } catch {
     return; /* They still move, and the card keeps showing that. */
   }
-  for (const id of list) wishes.drop(id);
+  /* A new command may have been given in the meantime. */
+  for (const id of list) if (wishes.get(id) === old.get(id)) wishes.drop(id);
 }

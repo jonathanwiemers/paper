@@ -35,6 +35,10 @@ class Air extends PaperCard<Config> {
     const n = Math.max(1, Math.round(Number(this.config.columns) || 4));
     this.put(html`<div class="rooms" style="--n:${n}"></div>`);
   }
+  /** On the page the search starts over, because its timer runs only here. */
+  protected start() {
+    this.#from = [];
+  }
   protected stop() {
     clearTimeout(this.#retry);
   }
@@ -46,7 +50,14 @@ class Air extends PaperCard<Config> {
     if (from.every((x, i) => x === this.#from[i]) && Date.now() - this.#found < 55_000) return;
     this.#from = from;
     this.#found = Date.now();
-    this.#rooms = findRooms(h, c.areas, c.names);
+    /* While Home Assistant restarts, states are missing. A known room stays and says that it cannot be reached. */
+    const old = this.#rooms.filter((r) => r.humidity && h.entities?.[r.humidity] && !h.states[r.humidity]);
+    const now = findRooms(h, c.areas, c.names);
+    this.#rooms = now.map((r) => (r.humidity ? r : (old.find((o) => o.name == r.name) ?? r)));
+    if (!c.areas) {
+      const more = old.filter((o) => !now.some((r) => r.name == o.name));
+      if (more.length) this.#rooms = [...now, ...more].sort((a, b) => a.name!.localeCompare(b.name!));
+    }
     clearTimeout(this.#retry);
     const all = this.#rooms.length && this.#rooms.every((r) => r.humidity);
     if (all || this.#tries++ > 20 || !this.isConnected) return;

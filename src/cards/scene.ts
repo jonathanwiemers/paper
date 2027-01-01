@@ -116,6 +116,7 @@ class Scene extends PaperCard<Config> {
     }, 5000);
   }
   protected stop() {
+    this.#from = undefined;
     this.#pane?.close();
   }
   protected update() {

@@ -16,6 +16,8 @@ export interface BlindState {
   busy?: boolean;
   /** Some blinds only know open and closed, so a number would be made up. */
   rough?: boolean;
+  /** False when nothing that moves could be stopped. */
+  stops?: boolean;
   /** Nobody knows where it is, but it can be moved. */
   unsure?: boolean;
   /** Replaces the resting text. */
@@ -78,7 +80,12 @@ export function blindView(
     E.toggleAttribute("data-fail", !!s.fail);
     if (o.beam) E.setAttribute("aria-busy", String(!!s.busy));
     ks.forEach((k, i) => {
-      const t = s.fail && i == held ? say("again") : go && !s.sent && !s.fail && i == held ? say("stop") : names[i]!;
+      const t =
+        s.fail && i == held
+          ? say("again")
+          : go && !s.sent && !s.fail && s.stops !== false && i == held
+            ? say("stop")
+            : names[i]!;
       const node = k.firstChild as Text;
       if (node.data != t) node.data = t;
       k.setAttribute("aria-pressed", String(!s.busy && !s.unsure && !go && !s.fail && p == LEVELS[i]));
@@ -105,7 +112,9 @@ export function blindView(
     o.onGo(to);
   };
   ks.forEach(
-    (k, i) => (k.onclick = () => (held == i && !s.sent && !s.fail && moving() ? o.onStop() : go(LEVELS[i]!, i))),
+    (k, i) =>
+      (k.onclick = () =>
+        held == i && !s.sent && !s.fail && s.stops !== false && moving() ? o.onStop() : go(LEVELS[i]!, i)),
   );
   /* Pull: the grip follows the finger and rests briefly on each level. The blind is told only when you let go. */
   const pull = (e: PointerEvent) => {

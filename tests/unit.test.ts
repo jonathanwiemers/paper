@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { byDay } from "../src/ha/agenda";
-import { blindOf, moveBlinds, stopBlinds } from "../src/ha/blind";
+import { blindOf, moveBlinds, stopBlinds, sumUp } from "../src/ha/blind";
 import { resample, scale } from "../src/ha/chart";
 import { opensDoor } from "../src/ha/act";
 import { wishes, Wishes } from "../src/ha/wish";
@@ -116,6 +116,20 @@ describe("blinds", () => {
     const { h, calls } = make({ a: ["closing", 15, 40], b: ["closing", 3] });
     await stopBlinds(h, ["a", "b"]);
     expect(calls).toEqual([["stop_cover", {}, ["a"]]]);
+  });
+  it("keeps a command that was given while the stop was on its way", async () => {
+    const { h } = make({ a: ["closing", 15, 40] });
+    moveBlinds(h, ["a"], 0, 1000);
+    const stop = stopBlinds(h, ["a"]);
+    moveBlinds(h, ["a"], 75, 1000);
+    await stop;
+    expect(wishes.get("a")?.goal).toBe(75);
+    wishes.drop("a");
+  });
+  it("offers a stop only when something that moves can stop", () => {
+    const { h } = make({ a: ["closing", 3], b: ["open", 15, 100], c: ["closing", 15, 40] });
+    const of = (...ids: string[]) => sumUp(ids.map((id) => blindOf(h, id))).stops;
+    expect([of("a", "b"), of("a", "c")]).toEqual([false, true]);
   });
   it("sends each blind what it understands", () => {
     const { h, calls } = make({
