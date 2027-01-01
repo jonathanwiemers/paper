@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://jonathanwiemers.github.io/paper/">
-    <img src="docs/img/paper.gif" width="760" alt="A Paper dashboard from noon to night: blinds close, the light turns from day to dusk to dark, lamps glow when they are switched on, and a good night scene turns everything off." />
+    <img src="docs/img/paper.gif" width="760" alt="A Paper dashboard from noon to night: a small window is pulled half down, the light turns from day to dark, a lamp is switched on, the door opens after holding its key, and a good night scene turns off the lamps, lowers the blinds and locks the door." />
   </a>
 </p>
 
