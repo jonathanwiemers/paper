@@ -1,10 +1,14 @@
-import { airTile, LIMITS, type Limits } from "../kit/air";
+import { air, airTile, LIMITS, type Limits } from "../kit/air";
+import { beam, head } from "../kit/lines";
+import { nf } from "../kit/num";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, put, raw } from "../ha/html";
 import { findRooms, type Room } from "../ha/rooms";
 import { num, type Hass } from "../ha/types";
 
 interface Config {
+  /** On lines: the title. */
+  name?: string;
   rooms?: Room[];
   /** Area ids in this order. Without rooms and areas, every area with a humidity sensor is shown. */
   areas?: string[];
@@ -33,7 +37,13 @@ class Air extends PaperCard<Config> {
     this.#from = [];
     this.#tries = 0;
     const n = Math.max(1, Math.round(Number(this.config.columns) || 4));
-    this.put(html`<div class="rooms" style="--n:${n}"></div>`);
+    this.put(
+      this.lines
+        ? html`${head(this.config.name ?? this.say("rooms"))}
+            <div class="list"></div>
+            ${beam}`
+        : html`<div class="rooms" style="--n:${n}"></div>`,
+    );
   }
   /** On the page the search starts over, because its timer runs only here. */
   protected start() {
@@ -71,7 +81,7 @@ class Air extends PaperCard<Config> {
     const c = this.config;
     if (!h) this.#rooms = c.rooms ?? (c.areas ?? ["", "", "", ""]).map((a) => ({ name: c.names?.[a] ?? "\u00a0" }));
     else this.#search(h);
-    const box = this.$(".rooms");
+    const box = this.$(this.lines ? ".list" : ".rooms");
     while (box.children.length > this.#rooms.length) box.lastElementChild!.remove();
     /* Each tile is redrawn only when its own numbers change, so a swaying tile is not disturbed by its neighbour. */
     this.#rooms.forEach((r, i) => {
@@ -83,6 +93,7 @@ class Air extends PaperCard<Config> {
       const e = (box.children[i] as HTMLElement | undefined) ?? box.appendChild(document.createElement("div"));
       if (e.dataset.key == key) return;
       e.dataset.key = key;
+      if (this.lines) return this.#row(e, name, t, w, gone);
       const note = gone ? `${name}, ${this.say("gone")}` : undefined;
       put(e, raw(airTile(name, t, w, { limits: { ...LIMITS, ...c.limits }, say: this.say, lang: this.locale, note })));
       const tile = e.firstElementChild!;
@@ -91,6 +102,24 @@ class Air extends PaperCard<Config> {
       if (gone) put(tile.querySelector(".row")!, html`<span class="v">${this.say("gone")}</span>`);
       else tile.querySelectorAll(".fig:empty,.v:empty").forEach((x) => (x.textContent = "–"));
     });
+  }
+  #row(e: HTMLElement, name: string, t: number | null, w: number | null, gone: boolean) {
+    const level = w == null ? "ok" : air(w, { ...LIMITS, ...this.config.limits });
+    e.className = "line climate";
+    e.dataset.air = level;
+    const wait = !this.hass;
+    const a = wait ? "" : this.say(level);
+    put(
+      e,
+      html`<b class="n">${name}</b>${
+        gone
+          ? html`<span class="v">${this.say("gone")}</span>`
+          : html`<strong class="fig">${t == null ? (wait ? "" : "–") : nf(t, 1, this.locale) + "°"}</strong
+              ><span class="v badge" title="${level == "ok" ? "" : a}" aria-label="${w == null ? "" : `${Math.round(w)} %, ${a}`}"
+                >${w == null ? (wait ? "" : "–") : Math.round(w) + "\u202f%"}</span
+              >`
+      }`,
+    );
   }
 }
 card("paper-air-card", "climate", "Temperature and humidity of every room, with warnings", Air);

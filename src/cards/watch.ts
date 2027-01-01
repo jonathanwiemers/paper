@@ -1,4 +1,5 @@
 import { icon } from "../kit/icons";
+import { beam, head } from "../kit/lines";
 import { nod } from "../kit/motion";
 import { card, needs, PaperCard } from "../ha/card";
 import { batteryText, momentOf } from "../ha/format";
@@ -22,6 +23,8 @@ interface Row {
   tap_action?: Action;
 }
 interface Config {
+  /** On lines: the title. */
+  title?: string;
   rows: Row[];
   /** Seconds to wait for a lock. */
   timeout?: number;
@@ -45,6 +48,22 @@ class Watch extends PaperCard<Config> {
     return this.config.rows.flatMap((r) => [r.entity, r.battery, r.days_left]);
   }
   protected build() {
+    if (this.lines) {
+      this.put(
+        html`${this.config.title ? head(this.config.title) : ""}
+          <div class="list" role="status"></div>
+          ${beam}`,
+      );
+      this.$(".list").onclick = (ev) => {
+        const b = (ev.target as Element).closest<HTMLElement>("button");
+        const r = this.config.rows[Number(b?.dataset.i)];
+        if (!b || !r) return;
+        if (!b.matches(".seen")) return this.#turn(r);
+        seen.set(r.entity, this.state(r.entity)!.last_changed);
+        this.refresh();
+      };
+      return;
+    }
     this.put(
       html`<div class="s stack note" role="alert" hidden></div>
         <div class="s watch"></div>`,
@@ -132,7 +151,39 @@ class Watch extends PaperCard<Config> {
       "door"
     );
   }
+  /** On lines nothing moves: a row that needs a look turns red where it is. */
+  #rows() {
+    const alerts = this.#alerts();
+    put(
+      this.$(".list"),
+      html`${this.config.rows.map((r, i) => {
+        const [s, bad] = this.hass ? this.#words(r) : ["", false];
+        const e = this.state(r.entity);
+        const n = this.hass ? this.name(r.entity, r.name) : (r.name ?? "\u00a0");
+        const alarm = alerts.includes(r);
+        const locked = e?.state == "locked";
+        return html`<div class="line ${alarm ? "alarm" : bad ? "bad" : ""}" data-entity="${r.entity}">
+          ${raw(icon(this.#icon(r)))}<b class="n">${n}</b><span class="v right">${s}</span>${
+            alarm
+              ? html`<button type="button" class="g k seen" data-i="${i}">${this.say("seen")}</button>`
+              : isLock(r) && this.free(r.entity)
+                ? html`<button
+                  type="button"
+                  class="g k"
+                  data-i="${i}"
+                  aria-label="${this.say(locked ? "unlockOf" : "lockOf", { n })}"
+                  ${raw(away(e) ? " disabled" : "")}
+                >
+                  ${raw(icon(locked ? "unlock" : "lock"))}
+                </button>`
+                : ""
+          }
+        </div>`;
+      })}`,
+    );
+  }
   protected update() {
+    if (this.lines) return this.#rows();
     const alerts = this.#alerts();
     const note = this.$(".note");
     note.hidden = !alerts.length;
@@ -172,7 +223,7 @@ class Watch extends PaperCard<Config> {
             ${raw(icon(this.#icon(r)))}<span class="txt"
               ><b class="n">${this.hass ? this.name(r.entity, r.name) : (r.name ?? "\u00a0")}</b
               ><span class="v">${s}</span></span
-            >${isLock(r) ? key(r, i) : ""}
+            >${isLock(r) && (!this.hass || this.free(r.entity)) ? key(r, i) : ""}
           </div>`;
       })}<i class="beam"></i>`,
     );

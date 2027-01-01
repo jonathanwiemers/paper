@@ -11,4 +11,8 @@ import "./cards/scene";
 import "./cards/lamp";
 import "./cards/switches";
 import "./cards/blind";
+import "./cards/lamps";
+import "./cards/door";
+import "./cards/choice";
+import "./cards/moments";
 import "./cards/board";

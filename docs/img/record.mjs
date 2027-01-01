@@ -65,23 +65,36 @@ await wait(1500);
 // The picture starts with a full board. Loading comes last, and leads back to the start.
 const first = frames.length;
 await wait(700);
-await tap(page.locator("paper-blind-card").getByRole("button", { name: "25 %" }));
+const blind = (name) => page.locator("paper-blind-card .line[data-id]", { hasText: name }).first();
+const at = async (l) => {
+  const r = await l.boundingBox();
+  return [r.x + r.width / 2, r.y + r.height / 2];
+};
+// Pull a small window halfway down.
+const [x, y] = await at(blind("Kitchen").locator(".look"));
+await page.mouse.move(x, y);
+await page.mouse.down();
+for (let i = 1; i <= 12; i++) {
+  await page.mouse.move(x, y + i * 5);
+  await wait(40);
+}
+await page.mouse.up();
 await wait(900);
 for (let h = 13.5; h <= 21.5; h += 0.25) {
   await hour(h);
   await wait(50);
 }
 await wait(300);
-await tap(page.locator("paper-lamp-card .lamp", { hasText: "Office" }));
+await tap(page.getByRole("button", { name: "Porch" }));
 await wait(1300);
-await tap(page.locator("paper-blind-card").getByRole("button", { name: "One by one" }));
-await wait(1500);
-await tap(page.getByRole("dialog").getByRole("button", { name: "Close" }));
-await wait(700);
-await tap(page.locator("paper-scene-card button"));
-await wait(1100);
-await tap(page.getByRole("dialog").getByRole("button", { name: "Start" }));
-await wait(2200);
+const [dx, dy] = await at(page.locator("paper-door-card .hold"));
+await page.mouse.move(dx, dy);
+await page.mouse.down();
+await wait(1300);
+await page.mouse.up();
+await wait(1800);
+await tap(page.locator("paper-moments-card .now"));
+await wait(3400);
 await cdp.send("Page.stopScreencast");
 await browser.close();
 

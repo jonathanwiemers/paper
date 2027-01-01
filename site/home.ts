@@ -37,7 +37,9 @@ export class Home {
       callService: (domain, service, data = {}, target = {}) => this.#serve(domain, service, data, target),
       callApi: async <T>(_: string, path: string) => this.#calendar(path) as T,
       callWS: async <T>(msg: object) =>
-        this.#past(msg as { statistic_ids?: string[]; start_time: string; end_time: string }) as T,
+        (msg as { type?: string }).type == "config/entity_registry/get"
+          ? ({} as T)
+          : (this.#past(msg as { statistic_ids?: string[]; start_time: string; end_time: string }) as T),
       connection: {
         subscribeMessage: async <T>(cb: (m: T) => void) => {
           const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
@@ -54,6 +56,7 @@ export class Home {
               d(2, "sunny", 3, -4),
               d(3, "rainy", 6, 2),
               d(4, "snowy", 1, -3),
+              d(5, "cloudy", 2, -1),
             ],
           } as T);
           return () => {};
@@ -119,6 +122,10 @@ export class Home {
       this.set({ [id]: { state: "on" } });
       setTimeout(() => this.set({ [id]: { state: "off" } }), 1500);
       if (id == "script.good_night") this.#sleep();
+      if (id.startsWith("script.air_")) this.#air(id.slice(11), id == "script.air_bedroom" ? 7 : 30);
+    } else if (domain == "timer") {
+      if (e.state == "active" && service == "finish") this.#move("cover." + id.slice(10), 0);
+      this.set({ [id]: { state: "idle", attributes: { finishes_at: undefined } } });
     } else if (domain == "cover") {
       const goal = { open_cover: 100, close_cover: 0, set_cover_position: data.position as number }[service];
       if (goal != null) this.#move(id, goal);
@@ -140,12 +147,19 @@ export class Home {
         },
       });
   }
+  /** Opens a blind and starts the timer that closes it again. */
+  #air(room: string, minutes: number) {
+    this.#move("cover." + room, 100);
+    const finishes_at = new Date(Date.now() + minutes * 60_000).toISOString();
+    this.set({ ["timer.air_" + room]: { state: "active", attributes: { finishes_at } } });
+  }
   /** Does what was chosen before the start. */
   #sleep() {
     const chosen = (id: string) => this.hass.states[`input_boolean.${id}`]?.state == "on";
     const of = (domain: string) => Object.keys(this.hass.states).filter((id) => id.startsWith(domain + "."));
     const off = [...(chosen("lights_off") ? of("light") : []), ...(chosen("plugs_off") ? of("switch") : [])];
     this.set(Object.fromEntries(off.map((id) => [id, { state: "off" }])));
+    if (chosen("lock_door")) this.set({ "lock.back_door": { state: "locked" } });
     if (chosen("blinds_down")) for (const id of of("cover")) this.#move(id, 0);
   }
   #stop(id: string) {

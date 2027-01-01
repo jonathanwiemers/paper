@@ -1,3 +1,4 @@
+import { beam } from "../kit/lines";
 import { cl, nf } from "../kit/num";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, text } from "../ha/html";
@@ -26,6 +27,14 @@ class Budget extends PaperCard<Config> {
     return [c.used, c.target, typeof c.max == "string" ? c.max : undefined, c.forecast];
   }
   protected build() {
+    if (this.lines)
+      return this.put(
+        html`<div class="year">
+            <div class="line"><b class="n">${this.config.name ?? this.say("budget")}</b><span class="v state right"></span></div>
+            <div class="line"><span class="run" role="progressbar"><i></i><i class="over"></i><u></u></span></div>
+          </div>
+          ${beam}`,
+      );
     this.put(
       html`<div class="s stack year">
         <div class="row"><b class="n">${this.config.name ?? this.say("budget")}</b><span class="v state"></span></div>
@@ -54,8 +63,19 @@ class Budget extends PaperCard<Config> {
     run.setAttribute("aria-valuenow", String(Math.round(part(used))));
     this.$("u").hidden = goal == null;
     this.$(".state").hidden = !!this.hass && (goal == null || used == null);
-    this.$(".end").hidden = !!this.hass && end == null;
+    const more = !this.lines;
+    if (more) this.$(".end").hidden = !!this.hass && end == null;
     if (!this.hass) return;
+    if (used != null && goal != null)
+      text(this.$(".state"), this.say(over ? "over" : more ? "under" : "spare", { n: n(Math.abs(goal - used)), u }));
+    else if (!more) {
+      this.$(".state").hidden = false;
+      text(
+        this.$(".state"),
+        used == null || max == null ? this.say("gone") : this.say("usedOf", { a: n(used), b: n(max), u }),
+      );
+    }
+    if (!more) return;
     const cost =
       c.price && used != null
         ? new Intl.NumberFormat(this.locale, {
@@ -70,8 +90,6 @@ class Budget extends PaperCard<Config> {
         ? this.say("gone")
         : [this.say("usedOf", { a: n(used), b: n(max), u }), cost].filter(Boolean).join(", "),
     );
-    if (used != null && goal != null)
-      text(this.$(".state"), this.say(over ? "over" : "under", { n: n(Math.abs(goal - used)), u }));
     if (end != null) text(this.$(".end"), this.say("yearEnd", { n: n(end), u }));
   }
 }

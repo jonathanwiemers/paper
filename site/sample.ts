@@ -76,6 +76,13 @@ export function sampleHome(language = "en") {
       "input_boolean.lights_off": ["on", { friendly_name: "Lights off" }],
       "input_boolean.blinds_down": ["on", { friendly_name: "All blinds down" }],
       "input_boolean.plugs_off": ["off", { friendly_name: "All plugs off" }],
+      "input_boolean.lock_door": ["on", { friendly_name: "Lock back door" }],
+      "sensor.bell_battery": ["88", { friendly_name: "Doorbell", device_class: "battery" }],
+      "sensor.lock_battery": ["81", { device_class: "battery" }],
+      "script.air_bedroom": ["off", { friendly_name: "Air bedroom" }],
+      "script.air_kitchen": ["off", { friendly_name: "Air kitchen" }],
+      "timer.air_bedroom": ["idle"],
+      "timer.air_kitchen": ["idle"],
       "light.floor": lamp("Floor lamp", true, 80),
       "light.desk": lamp("Desk", false, 60),
       "light.living": lamp("Living room", true),
@@ -84,16 +91,25 @@ export function sampleHome(language = "en") {
       "switch.tv": lamp("TV lamp", true),
       "switch.console": lamp("Console"),
       "switch.star": lamp("Star", true),
+      "switch.tree": lamp("Tree"),
+      "switch.porch": lamp("Porch"),
+      "switch.freezer": lamp("Freezer", true),
       "cover.window": cover("Window", 0),
       "cover.door_left": cover("Sliding door left", 0),
       "cover.door_right": cover("Sliding door right", 100),
       "cover.kitchen": cover("Kitchen", 100),
       "cover.bedroom": cover("Bedroom", 60),
       "cover.laundry": cover("Laundry", 100),
+      "cover.office": cover("Office", 100),
+      "cover.study": cover("Study", 100),
+      "cover.hall": cover("Hall", 0),
+      "cover.bath": cover("Bath", 35),
     },
     language,
   );
-  home.set(power());
+  /* One plug has a label that keeps it from being switched. */
+  const plug = { "switch.freezer": { entity_id: "switch.freezer", labels: ["always_on"] } };
+  home.set(power(), { entities: plug });
   return home;
 }
 
@@ -191,9 +207,120 @@ export const cards: Record<string, CardConfig> = {
     ],
   },
 };
+/* Cards that only exist as lines. */
+const blinds = (...names: string[]) => names.map((n) => "cover." + n);
+export const lines = {
+  blinds: {
+    type: "custom:paper-blind-card",
+    groups: [
+      { name: "Downstairs", entities: blinds("window", "door_left", "door_right", "kitchen", "office") },
+      { name: "Upstairs", entities: blinds("bedroom", "study", "hall", "bath") },
+      { name: "Cellar", entities: blinds("laundry") },
+    ],
+    airing: [
+      { entity: "cover.bedroom", name: "Bedroom 7 min", script: "script.air_bedroom", timer: "timer.air_bedroom" },
+      { entity: "cover.kitchen", name: "Kitchen 30 min", script: "script.air_kitchen", timer: "timer.air_kitchen" },
+    ],
+  },
+  lamps: {
+    type: "custom:paper-lamps-card",
+    groups: [
+      {
+        name: "Living room",
+        entities: [
+          { entity: "light.floor", icon: "floor" },
+          { entity: "switch.shelf", icon: "shelf" },
+          { entity: "switch.tv", icon: "tv" },
+          { entity: "switch.console", icon: "pad" },
+        ],
+      },
+      { name: "Office", entities: [{ entity: "light.desk", icon: "desk" }] },
+      {
+        name: "More",
+        switch: false,
+        entities: [
+          { entity: "switch.star", icon: "star" },
+          { entity: "switch.tree", icon: "star" },
+          { entity: "switch.porch", icon: "bulb" },
+          { entity: "switch.freezer" },
+        ],
+      },
+    ],
+  },
+  door: {
+    type: "custom:paper-door-card",
+    entity: "lock.back_door",
+    battery: "sensor.lock_battery",
+  },
+  choice: {
+    type: "custom:paper-choice-card",
+    entity: "binary_sensor.cat_one",
+    icon: "cat",
+    since: true,
+    options: [
+      { name: "Inside", state: "on" },
+      { name: "Outside", state: "off" },
+    ],
+  },
+  moments: {
+    type: "custom:paper-moments-card",
+    moments: [
+      {
+        name: "Morning",
+        icon: "sun",
+        from: "05:00",
+        to: "15:00",
+        position: 100,
+        blinds: blinds("window", "door_left", "door_right", "kitchen", "office", "study", "hall", "bath"),
+      },
+      {
+        name: "Evening",
+        from: "15:00",
+        to: "21:00",
+        position: 0,
+        blinds: blinds("window", "door_left", "door_right", "kitchen", "office", "bedroom", "study"),
+      },
+      {
+        name: "Night",
+        label: "Good night",
+        from: "21:00",
+        to: "05:00",
+        entity: "script.good_night",
+        choices: [
+          { entity: "input_boolean.lights_off" },
+          { entity: "input_boolean.blinds_down", name: "Blinds down" },
+          { entity: "input_boolean.lock_door" },
+          { entity: "input_boolean.plugs_off", name: "Plugs off" },
+        ],
+      },
+    ],
+  },
+} satisfies Record<string, CardConfig>;
 const grow = (c: CardConfig): CardConfig => ({ ...c, grow: true });
 const c = cards as Record<string, CardConfig> & Record<"clock", CardConfig>;
+/** Everything in reach: one grid of lines, no popups. */
 export const board: CardConfig = {
+  type: "custom:paper-board-card",
+  protect: ["always_on"],
+  columns: [
+    { width: 246, lines: true, sheet: false, cards: [{ ...c.clock!, forecast: 5 }, grow(c.agenda!), c.budget!] },
+    { width: 346, lines: true, cards: [lines.blinds, lines.moments] },
+    {
+      width: 400,
+      lines: true,
+      cards: [
+        lines.lamps,
+        { ...lines.door, title: "Door and cats" },
+        lines.choice,
+        { ...lines.choice, entity: "binary_sensor.cat_two" },
+        { ...c.watch!, rows: [...(c.watch!.rows as object[]).slice(1), { entity: "sensor.bell_battery" }] },
+      ],
+    },
+    { lines: true, cards: [c.climate!, grow(c.energy!)] },
+  ],
+};
+/** The same home as tiles. */
+export const tiles: CardConfig = {
   type: "custom:paper-board-card",
   columns: [
     { width: 272, cards: [c.clock!, grow(c.agenda!), { row: [c.tile, c.tile2] }, c.watch!] },

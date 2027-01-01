@@ -2,8 +2,8 @@ import "../src/paper";
 import { light } from "../src/kit/light";
 import { glide } from "../src/kit/motion";
 import { sheets } from "../src/ha/style";
-import type { Hass } from "../src/ha/types";
-import { cards, create, sampleHome } from "./sample";
+import type { CardConfig, Hass } from "../src/ha/types";
+import { cards, create, lines, sampleHome } from "./sample";
 
 document.adoptedStyleSheets = sheets;
 const home = sampleHome();
@@ -13,6 +13,12 @@ let shown: Card[] = [];
 let mode = "Everyday";
 
 /* One of each. The width is in twelfths of the page. */
+const all: Record<string, CardConfig> = {
+  ...cards,
+  ...lines,
+  blinds: cards.blinds!,
+  rows: { ...lines.blinds, lines: true },
+};
 const list: [key: string, width: number, title: string, text: string][] = [
   ["clock", 4, "Clock", "Time, date, weather and the next days."],
   ["agenda", 4, "Agenda", "Calendars. What is over steps back."],
@@ -27,6 +33,11 @@ const list: [key: string, width: number, title: string, text: string][] = [
   ["switches", 3, "Switches", "Opens the list of lights and plugs."],
   ["blinds", 6, "Blinds", "Five heights, or pull the grip. One by one opens every single blind."],
   ["scene", 6, "Scene", "Asks what to do, then starts it."],
+  ["rows", 6, "Blinds on lines", "Any card can draw lines. Pull a small window to any height."],
+  ["lamps", 6, "Lamps", "One small key each. A plug with a protected label would have none."],
+  ["door", 6, "Door", "Hold to open. Locking is one tap."],
+  ["moments", 6, "Moments", "The dark key offers what fits the hour."],
+  ["choice", 6, "Choice", "One line, two keys."],
 ];
 function build(wait = false) {
   shown = [];
@@ -35,7 +46,7 @@ function build(wait = false) {
       const s = document.createElement("section");
       s.style.setProperty("--n", String(n));
       s.innerHTML = `<h2>${title}</h2><p>${text}</p>`;
-      const c = create(cards[key]!) as Card;
+      const c = create(all[key]!) as Card;
       s.append(c);
       shown.push(c);
       return s;

@@ -5,7 +5,7 @@ import { langOf } from "./format";
 import type { Raw } from "./html";
 import { sheets } from "./style";
 import { follow, minute } from "./sun";
-import { type CardConfig, type Entity, type Hass } from "./types";
+import { free, type CardConfig, type Entity, type Hass } from "./types";
 import { wishes } from "./wish";
 
 /** What every card shares: the sheet, the light, waiting, and redrawing only when one of its entities changed. */
@@ -28,7 +28,8 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
     this.box.addEventListener("pointerdown", (e) => {
       const id = (e.target as Element).closest<HTMLElement>("[data-entity]")?.dataset.entity;
       clearTimeout(this.#hold);
-      if (!id || (e.target as Element).matches("input")) return;
+      /* The details of Home Assistant have a switch, so a protected entity does not open them. */
+      if (!id || (e.target as Element).matches("input") || !free(this.#hass, id)) return;
       const end = () => clearTimeout(this.#hold);
       addEventListener("pointerup", end, { once: true });
       addEventListener("pointercancel", end, { once: true });
@@ -62,6 +63,9 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
     this.check(c);
     this.config = c;
     this.#built = false;
+    this.toggleAttribute("data-lines", this.lines);
+    this.box.classList.toggle("lines", this.lines);
+    this.box.classList.toggle("s", this.lines && !c.on_board);
     if (this.#hass && this.isConnected) this.again(true);
     this.refresh();
   }
@@ -92,6 +96,14 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
       this.refresh();
   }
 
+  /** Rows on the lines of a board instead of a tile. */
+  protected get lines() {
+    return !!this.config.lines;
+  }
+  /** False for protected entities, and as long as nobody knows. */
+  protected free(id: string) {
+    return !!this.#hass && free(this.#hass, id);
+  }
   protected get locale() {
     return langOf(this.#hass);
   }
@@ -99,6 +111,7 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
     return id ? this.#hass?.states[id] : undefined;
   }
   protected name(id: string, own?: string) {
+    if (!this.#hass) return own ?? "\u00a0";
     return own ?? String(this.state(id)?.attributes.friendly_name ?? id).trim();
   }
 

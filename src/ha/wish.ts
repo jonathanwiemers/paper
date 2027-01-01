@@ -18,15 +18,20 @@ export interface Ask {
   /** A command that was carried out is answer enough, because the goal cannot be seen. */
   enough?: boolean;
   ms?: number;
+  /** Asks again after these times, as long as the device has not reacted in any way. Never for a lock. */
+  again?: { after: number[]; quiet(h: Hass): boolean; act(): Promise<unknown> };
 }
 type Entry = { -readonly [K in keyof Wish]: Wish[K] } & {
   ask: Ask;
   seen: unknown;
   timer?: ReturnType<typeof setTimeout>;
+  repeats?: ReturnType<typeof setTimeout>[];
 };
 
 /** How long "no answer" stays when nobody tries again. */
 const LINGER = 60_000;
+/** A tablet that slept runs its timers when it wakes up. Nobody wants that command any more. */
+const LATE = 2_000;
 
 export class Wishes extends EventTarget {
   #all = new Map<string, Entry>();
@@ -41,6 +46,16 @@ export class Wishes extends EventTarget {
     const e: Entry = { goal: ask.goal, phase: "sent", ask, seen: this.#hass && ask.trace?.(this.#hass) };
     this.#all.set(key, e);
     this.#wait(key, e);
+    const { again } = ask;
+    const asked = Date.now();
+    e.repeats = again?.after.map((ms) =>
+      setTimeout(() => {
+        /* Only silence is asked again. Whoever moved or stopped it in the meantime is right. */
+        const late = Date.now() - asked - ms > LATE;
+        if (!late && e.phase == "sent" && this.#hass?.connected && again.quiet(this.#hass))
+          again.act().catch(() => undefined);
+      }, ms),
+    );
     this.#tell();
     try {
       await ask.act();
@@ -51,6 +66,10 @@ export class Wishes extends EventTarget {
     if (this.#all.get(key) === e && (ask.enough || (this.#hass && ask.met(this.#hass)))) this.drop(key);
   }
 
+  /** Never ask again for this wish. It stays until it is answered or dropped. */
+  hush(key: string) {
+    this.#all.get(key)?.repeats?.forEach(clearTimeout);
+  }
   /** Forget a wish, for example because the blind was stopped. */
   drop(key: string) {
     if (this.#all.has(key)) {
@@ -89,12 +108,15 @@ export class Wishes extends EventTarget {
   }
   #fail(key: string, e: Entry) {
     clearTimeout(e.timer);
+    e.repeats?.forEach(clearTimeout);
     e.phase = "failed";
     e.timer = setTimeout(() => this.drop(key), LINGER);
     this.#tell();
   }
   #end(key: string) {
-    clearTimeout(this.#all.get(key)?.timer);
+    const e = this.#all.get(key);
+    clearTimeout(e?.timer);
+    e?.repeats?.forEach(clearTimeout);
     this.#all.delete(key);
   }
   #tell() {

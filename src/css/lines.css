@@ -1,0 +1,649 @@
+/* Lines: one grid for the whole board. A line is a finger high; keys look smaller and are felt as high as their line. */
+.lines.s {
+  --h: 2;
+  border-radius: var(--leaf);
+  padding: var(--near) var(--edge);
+}
+.board[data-lines] {
+  gap: var(--pair);
+}
+.board > .lines {
+  gap: 0;
+}
+.board > .lines:not(.s) {
+  padding: var(--near);
+}
+.board > .lines .pair {
+  gap: var(--pair);
+}
+.box.lines {
+  position: relative;
+  gap: 0;
+}
+/* Where a new card begins, the sheet is creased. */
+.board > .lines > [data-cut] {
+  background: var(--crease);
+}
+.line {
+  position: relative;
+  flex: none;
+  height: var(--line);
+  display: flex;
+  align-items: center;
+  gap: var(--pair);
+}
+.line .n {
+  font-size: var(--f15);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.line .v {
+  font-size: var(--f13);
+  white-space: nowrap;
+}
+.line > .right {
+  margin-inline-start: auto;
+}
+.line .ic {
+  width: 20px;
+  height: 20px;
+}
+.line.head1 .n {
+  font-size: var(--f20);
+  font-weight: 600;
+}
+.line.sub .n {
+  font-size: var(--f13);
+  font-weight: 600;
+  color: var(--soft);
+}
+.line.sub {
+  background: var(--crease);
+}
+.line .n,
+.line .v {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+/* Two words in one line: what it is, and what it is doing */
+.two {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+}
+.two .v:empty {
+  display: none;
+}
+[aria-busy="true"] .line > .two .v:empty {
+  display: block;
+}
+
+/* Small key */
+.k {
+  --h: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tuck);
+  flex: none;
+  height: var(--small);
+  min-width: var(--small);
+  padding: 0 var(--pair);
+  border-radius: var(--round);
+  font-size: var(--f13);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.k.g {
+  transition:
+    scale var(--bounce) var(--spring),
+    box-shadow var(--turn);
+}
+.k .ic {
+  width: 16px;
+  height: 16px;
+}
+.k > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.k:active,
+.sg button:active {
+  scale: 0.94;
+}
+.k:disabled,
+.sg button:disabled {
+  opacity: 0.45;
+}
+/* Felt as high as the line. */
+.k::before,
+.sg button::before,
+.toggle::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--small) - var(--line)) / 2) calc(var(--gapless) * -1);
+}
+.k.wide {
+  flex: 1;
+}
+/* Dark: the one thing that fits now */
+.k.ink {
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: 0 4px 12px rgb(var(--shc) / calc(var(--sha) * 2));
+}
+.k.ink::after {
+  display: none;
+}
+/* Chosen: pressed into the sheet */
+.k.pick[aria-pressed="true"],
+.sg [aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--deep);
+  box-shadow: inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 3px rgb(var(--shc) / calc(var(--sha) * 1.8));
+}
+.k.pick[aria-pressed="false"] {
+  color: var(--soft);
+}
+
+/* Joined keys */
+.sg {
+  --h: 1.2;
+  --seg: var(--key);
+  display: flex;
+  flex: none;
+  height: var(--small);
+  padding: var(--gapless);
+  border-radius: var(--round);
+}
+.sg button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--seg);
+  height: 100%;
+  border-radius: var(--round);
+  font-size: var(--f13);
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+  transition:
+    scale var(--bounce) var(--spring),
+    color var(--turn);
+}
+.sg button::before {
+  inset: calc((var(--small) - var(--line)) / 2 - var(--gapless)) 0;
+}
+.sg .ic {
+  width: 18px;
+  height: 18px;
+}
+.sg [data-go] {
+  color: var(--ground);
+  background: var(--ink);
+}
+.sg.words {
+  flex: 1;
+}
+.sg.words button {
+  flex: 1;
+  width: auto;
+}
+.sg.named button {
+  width: auto;
+  min-width: var(--page);
+  padding: 0 var(--near);
+}
+
+/* Small switch, for a group */
+.toggle {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--thumb);
+  height: calc(var(--bead) + var(--tuck));
+  border-radius: var(--round);
+  background: var(--deep);
+  box-shadow: inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 3px rgb(var(--shc) / calc(var(--sha) * 1.5));
+  transition:
+    background var(--turn),
+    box-shadow var(--turn);
+}
+.toggle::before {
+  inset: calc((var(--bead) + var(--tuck) - var(--line)) / 2) 0;
+}
+.toggle i {
+  position: absolute;
+  left: calc(var(--tuck) / 2);
+  top: calc(var(--tuck) / 2);
+  width: var(--bead);
+  height: var(--bead);
+  border-radius: var(--round);
+  background: linear-gradient(var(--ang), var(--part), var(--partlo));
+  box-shadow:
+    0 0 0 0.5px rgb(var(--shc) / 0.3),
+    calc(var(--sx) * 1.5px) calc(var(--sy) * 2px) 4px rgb(var(--shc) / calc(var(--sha) * 2));
+  transition: translate var(--bounce) var(--spring);
+}
+.toggle[aria-checked="true"] {
+  background: linear-gradient(90deg, #ffe3a6, var(--lit2));
+  box-shadow:
+    0 0 16px rgb(255 196 110 / calc(var(--glow) * 0.7)),
+    inset 1px 1px 2px rgb(120 70 10/0.35);
+}
+.toggle[aria-checked="true"] i {
+  translate: calc(var(--thumb) - var(--bead) - var(--tuck)) 0;
+}
+
+/* Keys on a grid: three to a line, or two */
+.three,
+.twice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: var(--line);
+  column-gap: var(--near);
+  align-items: center;
+}
+.twice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.three > .k,
+.twice > .k {
+  width: 100%;
+}
+.three > .dim {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.dim input[type="range"] {
+  --track: 6px;
+  --pull: var(--bead);
+  grid-column: span 2;
+  height: var(--line);
+  margin: 0;
+}
+
+/* Lamp key: glass that is lit */
+.lk {
+  justify-content: flex-start;
+  padding: 0 var(--near);
+  font-weight: 500;
+}
+.twice > .lk {
+  justify-content: center;
+}
+.lk[data-on] {
+  color: var(--onlit);
+  background: radial-gradient(130% 160% at 40% 80%, #fff 0, #fff1c9 30%, #ffdf9c 70%, var(--lit2) 130%);
+  box-shadow:
+    0 0 18px rgb(255 196 120 / calc(var(--glow) * 0.6)),
+    0 1px 3px rgb(var(--shc) / var(--sha));
+}
+.lk[data-fail],
+.sg [data-fail] {
+  color: var(--alert);
+  font-weight: 700;
+  text-decoration: underline dotted;
+}
+.lk[data-on][data-fail] {
+  color: var(--signal2);
+}
+/* A plug that must not be switched: its state, flat on the sheet, without a key */
+.fixed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tuck);
+  height: var(--small);
+  padding: 0 var(--near);
+  font-size: var(--f13);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.fixed .ic {
+  width: 16px;
+  height: 16px;
+}
+.fixed[data-on] .l {
+  fill: var(--lit2);
+}
+/* Waiting for the device */
+.k[data-wait],
+.sg [data-wait] {
+  animation: waits 0.7s var(--patience) ease-in-out infinite alternate;
+}
+@keyframes waits {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* Hold: the key fills while the finger stays. That is the question and the answer. */
+.hold {
+  touch-action: none;
+}
+/* The same words once more in white, so they can be read on both sides of the edge. */
+.hold .sure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: #fff;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--signal2), var(--signal));
+  clip-path: inset(0 100% 0 0 round var(--round));
+  transition: clip-path var(--turn);
+}
+[data-hold] .hold .sure {
+  clip-path: inset(0 0 0 0 round var(--round));
+  transition: clip-path var(--sure) linear;
+}
+
+/* Blind: the small window is the truth, and it can be pulled */
+.pull {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--pair);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.look {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: var(--pane);
+  background: linear-gradient(160deg, var(--sky), var(--sk3));
+  box-shadow: 0 0 0 1px rgb(var(--shc) / 0.22);
+  transition: scale var(--bounce) var(--spring);
+}
+.look::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 3px 3px 4px rgb(var(--shc) / calc(var(--sha) * 1.6));
+}
+.look i {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  border-bottom: 2px solid light-dark(var(--paper), #8187a8);
+  background: repeating-linear-gradient(
+    180deg,
+    light-dark(var(--paper), #6b7194) 0 2px,
+    light-dark(color-mix(in srgb, var(--paper), rgb(var(--shc)) 42%), #3a3f5c) 4px 5px
+  );
+}
+.pull[data-pull] .look {
+  scale: 1.25;
+  z-index: 2;
+}
+.pull[data-pull] .v,
+.line.bad .v {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* On a phone the page scrolls, so only the window itself is pulled. */
+@media (width < 900px) {
+  .pull {
+    touch-action: auto;
+  }
+  .look {
+    touch-action: none;
+  }
+}
+
+/* Clock, forecast and agenda on the sky */
+.lines .line.tall {
+  height: calc(var(--line) * 3);
+}
+.lines time {
+  --lh: 1;
+  display: block;
+  margin-inline-start: calc(var(--hair) * -1);
+  font-size: var(--f84);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.lines .date {
+  font-size: var(--f20);
+  font-weight: 600;
+}
+.lines .wx .v {
+  font-size: var(--f15);
+}
+.lines .fc {
+  display: block;
+  padding: 0;
+}
+.lines .fc > .line {
+  display: flex;
+  flex-direction: row;
+  gap: var(--pair);
+}
+.lines .fc .n {
+  width: 2.6em;
+}
+.lines .fc .v {
+  --w: 4em;
+  color: var(--ink);
+}
+.lines .agenda {
+  display: flex;
+  flex-direction: column;
+}
+.line.ev {
+  display: flex;
+  min-height: 0;
+}
+.line.ev > .v:first-child {
+  flex: none;
+  width: 3.6em;
+}
+.line.ev b {
+  flex: 1;
+}
+
+/* Climate and energy */
+.climate .n {
+  flex: 1;
+}
+.climate strong,
+.power strong {
+  font-size: var(--f15);
+}
+.climate .badge {
+  width: calc(var(--thumb) + var(--hair));
+  padding: var(--near) 0;
+  border-radius: var(--round);
+  text-align: center;
+}
+.climate .badge:empty {
+  padding: 0;
+  width: 2.6em;
+}
+.climate[data-air="damp"] .badge {
+  background: var(--grid2);
+  color: #fff;
+  font-weight: 600;
+}
+.climate[data-air="wet"] .badge {
+  background: linear-gradient(var(--ang), var(--signal2), var(--signal));
+  color: #fff;
+  font-weight: 600;
+}
+.climate[data-air="dry"] .badge {
+  outline: var(--draw) dashed var(--soft);
+  color: var(--ink);
+}
+.power .n {
+  flex: none;
+  width: calc(var(--group) + var(--near));
+}
+.power > i {
+  flex: none;
+  width: var(--pair);
+  height: var(--hair);
+  border-radius: var(--round);
+  background: var(--m, transparent);
+}
+.power strong {
+  margin-inline-start: auto;
+  font-size: var(--f17);
+}
+.power small {
+  font-size: var(--f13);
+}
+.lines .energy {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lines .plot {
+  flex: 1 0 calc(var(--line) * 5);
+}
+:host([data-grow]) .box.lines > :is(.agenda, .energy) {
+  flex: 1;
+  min-height: 0;
+}
+.lines .year .run {
+  flex: 1;
+  height: var(--near);
+}
+
+/* Something that needs a look now: the whole line turns red, and nothing else moves */
+.line.alarm {
+  margin: 0 calc(var(--near) * -1);
+  padding: 0 var(--near);
+  border-radius: var(--inner);
+  background: linear-gradient(var(--ang), var(--signal2), var(--signal));
+  color: #fff;
+}
+.line.alarm .v {
+  color: #fff;
+  font-weight: 600;
+}
+.line.alarm .k {
+  --g1: 0.97;
+  --gt: rgb(255 255 255/0.8);
+  --gr: 1;
+  color: #7d1414;
+}
+.line.bad .v {
+  color: var(--alert);
+}
+
+/* Door: a flap of paper in its frame */
+.door {
+  flex: none;
+  height: calc(var(--line) * 7);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--room);
+  align-items: center;
+  padding-inline-start: var(--near);
+}
+.frame {
+  position: relative;
+  display: block;
+  width: 156px;
+  height: 224px;
+  perspective: 1200px;
+  border-radius: var(--inner);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  border-radius: inherit;
+  background: var(--grain), linear-gradient(var(--ang), var(--paper), var(--paperlo));
+  box-shadow:
+    0 0 0 1px rgb(var(--shc) / 0.24),
+    inset 1px 1px 0 rgb(255 255 255 / var(--rim));
+  transition:
+    transform var(--pour) var(--spring),
+    box-shadow var(--bounce);
+}
+.leaf::before {
+  content: "";
+  position: absolute;
+  inset: 11% 16% 55%;
+  border-radius: var(--near);
+  background: var(--deep);
+  box-shadow: inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 3px rgb(var(--shc) / calc(var(--sha) * 1.8));
+}
+.knob {
+  position: absolute;
+  right: 10%;
+  top: 56%;
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: var(--round);
+  background: var(--ink);
+}
+.bolt {
+  position: absolute;
+  right: -6%;
+  top: 58.5%;
+  width: 14%;
+  height: 5%;
+  border-radius: var(--round);
+  background: var(--ink);
+  transition: translate var(--turn) var(--ease);
+}
+.door[data-d="free"] .frame,
+.door[data-d="wide"] .frame {
+  background: linear-gradient(var(--ang), var(--signal2), var(--signal));
+}
+.door[data-d="free"] .leaf {
+  transform: rotateY(-34deg);
+  box-shadow:
+    0 0 0 1px rgb(var(--shc) / 0.2),
+    14px 8px 16px rgb(40 0 0/0.42);
+}
+.door[data-d="wide"] .leaf {
+  transform: rotateY(-66deg);
+}
+.door:is([data-d="free"], [data-d="wide"]) .bolt {
+  translate: -260% 0;
+}
+.door[data-d="wait"] .bolt {
+  animation: bolt 0.7s ease-in-out infinite alternate;
+}
+@keyframes bolt {
+  to {
+    translate: -90% 0;
+  }
+}
+.door[data-d="none"] .frame {
+  opacity: 0.5;
+}
+.door .txt {
+  align-items: flex-start;
+}
+.door .n {
+  font-size: var(--f20);
+}
+.door .v {
+  white-space: normal;
+}
+.door .k {
+  margin-top: var(--near);
+}
+.door[data-bad] .state {
+  color: var(--ink);
+  font-weight: 600;
+}

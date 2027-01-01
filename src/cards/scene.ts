@@ -5,7 +5,8 @@ import { card, needs, PaperCard } from "../ha/card";
 import { html, raw, text } from "../ha/html";
 import { isOn, setLamp } from "../ha/light";
 import { openPane, type Pane } from "../ha/pane";
-import { GONE, type Hass } from "../ha/types";
+import { startScene } from "../ha/scene";
+import { GONE } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Config {
@@ -86,23 +87,12 @@ class Scene extends PaperCard<Config> {
     const h = this.hass;
     if (!h) return;
     const id = this.config.entity;
-    const domain = id.split(".")[0]!;
     const r = this.$("button").getBoundingClientRect();
     const t = last();
     const here = t.x >= r.left && t.x <= r.right && t.y >= r.top && t.y <= r.bottom;
     this.#from = here ? { x: t.x, y: t.y } : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     nod(this.$(".ic"));
-    const service =
-      domain == "button" || domain == "input_button" ? "press" : domain == "automation" ? "trigger" : "turn_on";
-    /* An automation answers only when it is through, but shows at once that it was triggered. */
-    const sign = (n: Hass) => `${n.states[id]?.state}|${n.states[id]?.attributes.last_triggered}`;
-    const was = sign(h);
-    void wishes.ask(id, {
-      goal: "start",
-      enough: true,
-      met: (n) => sign(n) != was,
-      act: () => h.callService(domain, service, {}, { entity_id: id }),
-    });
+    void startScene(h, id);
   }
   /** Home Assistant has taken it. Only now the wave runs and the key says so. */
   #started() {
@@ -128,7 +118,7 @@ class Scene extends PaperCard<Config> {
     if (wish?.phase == "failed") this.#from = undefined;
     const runs = c.entity.startsWith("script.") && isOn(e);
     const b = this.$<HTMLButtonElement>("button");
-    b.disabled = gone;
+    b.disabled = gone || (!!this.hass && !this.free(c.entity));
     b.toggleAttribute("data-on", this.#done || runs);
     text(
       this.$("button span"),

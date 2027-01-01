@@ -83,7 +83,6 @@ export function light(t: number): Light {
     paperlo: rgb(dark ? mix(paper, k1, 0.42) : mix(paper, k3, 0.42)),
     part: rgb(hex(dark ? "#f1f3fa" : "#ffffff")),
     partlo: rgb(dark ? hex("#8d96b3") : mix(k1, hex("#b9c6da"), 0.35)),
-    line: rgb(mix(paper, ink, dark ? 0.2 : 0.13)),
     wet: rgb(mix(paper, hex(dark ? "#6aa6d6" : "#7db4dc"), dark ? 0.3 : 0.36)),
     wet2: rgb(mix(paper, hex(dark ? "#5d8fd6" : "#6f9fdc"), dark ? 0.5 : 0.56)),
     sky: rgb(dark ? mix(k1, hex("#0c1024"), 0.45) : mix(k1, hex("#8cc0ee"), 0.55 * (1 - low))),

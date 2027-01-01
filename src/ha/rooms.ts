@@ -1,11 +1,10 @@
-import { type Hass } from "./types";
+import type { Hass, Place } from "./types";
 
 export interface Room {
   name?: string;
   temperature?: string;
   humidity?: string;
 }
-type Place = { entity_id: string; device_id?: string | null; area_id?: string | null };
 
 /** Rooms by area: a humidity sensor, and the temperature sensor of the same device. */
 export function findRooms(h: Hass, areas?: string[], names: Record<string, string> = {}): Room[] {

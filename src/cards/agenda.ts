@@ -1,4 +1,5 @@
 import { icon } from "../kit/icons";
+import { head } from "../kit/lines";
 import { byDay, midnight, type Event } from "../ha/agenda";
 import { card, needs, PaperCard } from "../ha/card";
 import { sameDay, timeOf } from "../ha/format";
@@ -10,6 +11,8 @@ interface Calendar {
   name?: string;
 }
 interface Config {
+  /** On lines: the title. */
+  name?: string;
   calendars: (string | Calendar)[];
   /** At most this many events. */
   max?: number;
@@ -55,7 +58,12 @@ class Agenda extends PaperCard<Config> {
     return !this.#events;
   }
   protected build() {
-    this.put(html`<div class="s stack agenda"></div>`);
+    this.put(
+      this.lines
+        ? html`${head(this.config.name ?? this.say("agenda"))}
+            <div class="agenda"></div>`
+        : html`<div class="s stack agenda"></div>`,
+    );
   }
   protected start() {
     clearInterval(this.#timer);
@@ -109,6 +117,7 @@ class Agenda extends PaperCard<Config> {
 
     const now = new Date();
     const beam = raw('<i class="beam"></i>');
+    if (this.lines) return this.#rows(now);
     if (!this.#events) {
       const blank = [6, 9, 7].map((w) =>
         raw(
@@ -145,6 +154,38 @@ class Agenda extends PaperCard<Config> {
     const silent = this.#silent.map((n) => html`<span class="v">${this.say("calendarGone", { n })}</span>`);
     if (put(this.$(".agenda"), html`${days}${silent}${beam}`)) this.#fit();
   }
+  /** On lines every event is one row: when, and what. */
+  #rows(now: Date) {
+    const box = this.$(".agenda");
+    const row = (when: unknown, what: unknown, time: unknown = "", c = "") =>
+      html`<div class="line ev${c}"><span class="v" style="--w:2.4em">${when}</span><b class="n">${what}</b>${time}</div>`;
+    if (!this.#events) {
+      const blank = [7, 9, 6].map((w) => row("", raw(`<span class="v" style="--w:${w}em"></span>`)));
+      put(box, html`${blank}<i class="beam"></i>`);
+      return;
+    }
+    const day = (d: Date) =>
+      sameDay(d, now)
+        ? this.say("today")
+        : `${d.toLocaleDateString(this.locale, { weekday: "short" }).replace(".", "")} ${d.getDate()}${this.locale.startsWith("de") ? "." : ""}`;
+    const days = byDay(this.#events, now, this.config.max ?? 7);
+    const rows = days.flatMap((g) =>
+      g.events.length
+        ? g.events.map((e) =>
+            row(
+              day(g.day),
+              e.title,
+              e.allDay ? "" : html`<span class="v right">${timeOf(e.start, this.hass)}</span>`,
+              +e.end < +now ? " done" : "",
+            ),
+          )
+        : [row(day(g.day), this.say("nothing"), "", " done")],
+    );
+    const silent = this.#silent.map(
+      (n) => html`<div class="line bad"><span class="v">${this.say("calendarGone", { n })}</span></div>`,
+    );
+    if (put(box, html`${silent}${rows}`)) this.#fit();
+  }
   /** Never shows half an event. What is over makes room first, then the last ones. */
   #fit() {
     const box = this.box.querySelector<HTMLElement>(".agenda");
@@ -158,6 +199,7 @@ class Agenda extends PaperCard<Config> {
       if (box.scrollHeight <= box.clientHeight + 1) return;
       e.hidden = true;
       const day = e.parentElement!;
+      if (day == box) continue;
       day.hidden = day != days[0] && !day.querySelector(".ev:not([hidden])");
     }
   }

@@ -1,4 +1,5 @@
 import { icon } from "../kit/icons";
+import { beam } from "../kit/lines";
 import { card, PaperCard } from "../ha/card";
 import { timeOf } from "../ha/format";
 import { html, put, raw, text } from "../ha/html";
@@ -58,11 +59,16 @@ class Clock extends PaperCard<Config> {
   }
   protected build() {
     this.put(
-      html`<div class="s stack clock">
-          <time class="trim"></time><b class="n big"></b>
-          <div class="wx"></div>
-        </div>
-        <div class="s fc"></div>`,
+      this.lines
+        ? html`<div class="line tall"><time class="trim"></time></div>
+            <div class="line"><b class="n date"></b></div>
+            <div class="line wx"></div>
+            <div class="fc"></div>`
+        : html`<div class="s stack clock">
+              <time class="trim"></time><b class="n big date"></b>
+              <div class="wx"></div>
+            </div>
+            <div class="s fc"></div>`,
     );
     this.$(".wx").hidden = !this.config.weather;
     this.$(".fc").hidden = !this.#count;
@@ -113,7 +119,7 @@ class Clock extends PaperCard<Config> {
   protected update() {
     const now = new Date();
     text(this.$("time"), timeOf(now, this.hass, false));
-    text(this.$(".clock .n"), now.toLocaleDateString(this.locale, { weekday: "long", day: "numeric", month: "long" }));
+    text(this.$(".date"), now.toLocaleDateString(this.locale, { weekday: "long", day: "numeric", month: "long" }));
     if (!this.config.weather) return;
     /* The weather was away and is back: its old subscription is dead. */
     const lost = !!this.hass && away(this.state(this.config.weather));
@@ -138,13 +144,22 @@ class Clock extends PaperCard<Config> {
       fc,
       html`${(days ?? blank).map((d) => {
         const i = SKY[d.condition ?? ""]?.[0];
-        return html`<div class="${i && WET.has(i) ? "wet" : ""}">
-            <b class="n">${weekday(new Date(d.datetime), this.locale)}</b
-            >${raw(i ? icon(i) : '<svg class="ic"></svg>')}<span class="v"
+        const day = weekday(new Date(d.datetime), this.locale);
+        const wet = i && WET.has(i) ? "wet" : "";
+        const sky = raw(i ? icon(i) : '<svg class="ic"></svg>');
+        if (this.lines)
+          return html`<div class="line ${wet}">
+            <b class="n">${day}</b>${sky}<span class="v right"
+              >${[deg(d.temperature), deg(d.templow)].filter(Boolean).join(" / ")}</span
+            >
+          </div>`;
+        return html`<div class="${wet}">
+            <b class="n">${day}</b
+            >${sky}<span class="v"
               >${[deg(d.temperature), deg(d.templow)].filter(Boolean).join(" ")}</span
             >
           </div>`;
-      })}<i class="beam"></i>`,
+      })}${beam}`,
     );
   }
 }

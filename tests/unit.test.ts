@@ -5,7 +5,10 @@ import { blindOf, moveBlinds, stopBlinds, sumUp } from "../src/ha/blind";
 import { resample, scale } from "../src/ha/chart";
 import { opensDoor } from "../src/ha/act";
 import { wishes, Wishes } from "../src/ha/wish";
+import { blindsLeft, minuteOf, momentAt } from "../src/ha/moments";
+import { isProtected, protect } from "../src/ha/protect";
 import { findRooms } from "../src/ha/rooms";
+import { minutesLeft } from "../src/ha/timer";
 import type { Hass } from "../src/ha/types";
 import { air } from "../src/kit/air";
 import { light, lightHour } from "../src/kit/light";
@@ -95,6 +98,190 @@ describe("wish with a device that says little", () => {
     await w.ask("x", { goal: 0, act: async () => {}, met: () => false, enough: true });
     expect(w.get("x")).toBeUndefined();
   });
+});
+
+describe("asking again", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const make = async () => {
+    const w = new Wishes();
+    w.see({ ...home("open"), connected: true });
+    const act = vi.fn(async () => {});
+    const again = { after: [5_000, 15_000], act, quiet: (h: Hass) => h.states.x!.state == "open" };
+    const ask = { goal: 0, ms: 30_000, act: async () => {}, met: (h: Hass) => h.states.x!.state == "closed", again };
+    await w.ask("x", { ...ask, trace: (h: Hass) => h.states.x!.state });
+    return { w, act, ask };
+  };
+  it("repeats a command nobody answered twice, then gives up", async () => {
+    const { w, act } = await make();
+    vi.advanceTimersByTime(5_000);
+    expect(act).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(act).toHaveBeenCalledTimes(2);
+    expect(w.get("x")?.phase).toBe("failed");
+  });
+  it("is over once the device has moved, was stopped, or something else was asked", async () => {
+    const moved = await make();
+    moved.w.see({ ...home("closing"), connected: true });
+    const stopped = await make();
+    stopped.w.drop("x");
+    const changed = await make();
+    await changed.w.ask("x", { ...changed.ask, goal: 100, again: undefined });
+    vi.advanceTimersByTime(60_000);
+    for (const { act } of [moved, stopped, changed]) expect(act).not.toHaveBeenCalled();
+  });
+});
+
+it("does not repeat a command after stop was pressed, even while the stop is on its way or fails", async () => {
+  vi.useFakeTimers();
+  for (const stop of [() => new Promise<void>((ok) => setTimeout(ok, 1_500)), () => Promise.reject(new Error("no"))]) {
+    const calls: string[] = [];
+    const attributes = { supported_features: 15, current_position: 50 };
+    const states = { b: { entity_id: "b", state: "open", attributes, last_updated: "1" } };
+    const callService = (_: string, service: string) => {
+      calls.push(service);
+      return service == "stop_cover" ? stop() : Promise.resolve();
+    };
+    const h = { states, callService, connected: true } as unknown as Hass;
+    wishes.see(h);
+    moveBlinds(h, ["b"], 100, 30_000);
+    vi.advanceTimersByTime(4_000);
+    void stopBlinds(h, ["b"]);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(calls).toEqual(["open_cover", "stop_cover"]);
+    wishes.drop("b");
+  }
+  vi.useRealTimers();
+});
+
+describe("protected plugs", () => {
+  const make = (more: Partial<Hass> = {}) => {
+    const sent: [string, object, object][] = [];
+    const ids = ["switch.pc", "switch.lamp", "switch.strip", "switch.both", "script.x"];
+    const states = Object.fromEntries(
+      ids.map((id) => [id, { entity_id: id, state: "on", attributes: {} as Record<string, unknown> }]),
+    );
+    states["switch.both"]!.attributes.entity_id = ["switch.lamp", "switch.pc"];
+    const h = {
+      states,
+      entities: {
+        "switch.pc": { entity_id: "switch.pc", labels: ["fixed"], area_id: "office" },
+        "switch.strip": { entity_id: "switch.strip", device_id: "d" },
+      },
+      devices: { d: { labels: ["fixed"] } },
+      areas: { office: { area_id: "office", name: "Office" } },
+      callWS: async () => undefined,
+      callService: async (d: string, s: string, data: object, target: object) =>
+        void sent.push([d + "." + s, data, target]),
+      ...more,
+    } as unknown as Hass;
+    return { h, sent, safe: protect(h, ["fixed"]) };
+  };
+  it("are known by their own label, the label of the device, and as part of a group", () => {
+    const { h } = make();
+    const is = (id: string) => isProtected(h, ["fixed"], id);
+    expect(["switch.pc", "switch.strip", "switch.both", "switch.lamp"].map(is)).toEqual([true, true, true, false]);
+  });
+  it("are unknown until the registry is there, and then nothing is switched", async () => {
+    for (const more of [{ entities: undefined }, { entities: {} }]) {
+      const { safe, sent } = make(more);
+      expect(safe.shield!("switch.lamp")).toBeUndefined();
+      await expect(safe.callService("switch", "turn_off", {}, { entity_id: "switch.lamp" })).rejects.toThrow();
+      expect(sent).toEqual([]);
+    }
+  });
+  it("are unknown while their area is not there yet", () => {
+    const entities = { "switch.lamp": { entity_id: "switch.lamp", area_id: "den" } };
+    for (const areas of [undefined, {}]) expect(make({ entities, areas }).safe.shield!("switch.lamp")).toBeUndefined();
+    const areas = { den: { area_id: "den", name: "Den", labels: ["fixed"] } };
+    expect(make({ entities, areas }).safe.shield!("switch.lamp")).toBe(true);
+  });
+  it("are left out of a command for several", async () => {
+    const { safe, sent } = make();
+    await safe.callService("switch", "turn_off", {}, { entity_id: ["switch.pc", "switch.lamp"] });
+    await safe.callService("switch", "turn_off", { entity_id: "switch.lamp, switch.strip" });
+    expect(sent).toEqual([
+      ["switch.turn_off", {}, { entity_id: ["switch.lamp"] }],
+      ["switch.turn_off", { entity_id: ["switch.lamp"] }, {}],
+    ]);
+  });
+  it("are never reached by a name, a group, an area, a label or a script", async () => {
+    const { safe, sent } = make();
+    for (const [data, target] of [
+      [{}, { entity_id: "switch.pc" }],
+      [{ entity_id: "switch.both" }, {}],
+      [{}, { entity_id: "all" }],
+      [{}, { area_id: "office" }],
+      [{}, { device_id: ["d"] }],
+      [{}, { label_id: "fixed" }],
+      [{ plug: "switch.pc" }, { entity_id: "script.x" }],
+      [{}, { entity_id: "switch.PC" }],
+      [{}, { entity_id: "switch.nobody_knows" }],
+    ])
+      await expect(safe.callService("homeassistant", "toggle", data, target)).rejects.toThrow();
+    expect(sent).toEqual([]);
+    await expect(
+      safe.callWS({ type: "execute_script", sequence: [{ target: { entity_id: "switch.pc" } }] }),
+    ).rejects.toThrow();
+    /* A room of lamps has nothing to do with its plugs. */
+    await safe.callService("light", "turn_off", {}, { area_id: "office" });
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe("moments", () => {
+  const sun = { rise: 8 * 60 + 30, set: 16 * 60 + 20 };
+  it("understands times and the sun", () => {
+    const at = (s: string) => minuteOf(s, sun);
+    expect(["06:30", "sunrise", "sunset-01:00", "sunset + 8:00"].map(at)).toEqual([390, 510, 920, 20]);
+    expect(minuteOf("soon")).toBeNaN();
+  });
+  it("finds the one that fits, also around sunset and midnight", () => {
+    const list = [
+      { name: "evening", from: "sunset-00:30", to: "21:30" },
+      { name: "night", from: "21:30", to: "03:00" },
+      { name: "by hand" },
+    ];
+    const at = (h: number, m: number) => momentAt(list, new Date(2027, 0, 5, h, m), sun)?.name;
+    expect([at(15, 49), at(15, 50), at(21, 29), at(21, 30), at(0, 0), at(2, 59), at(3, 0)]).toEqual([
+      undefined,
+      "evening",
+      "evening",
+      "night",
+      "night",
+      "night",
+      undefined,
+    ]);
+  });
+  it("drops a time that the sun has turned around", () => {
+    const winter = { rise: 8 * 60 + 20, set: 16 * 60 + 20 };
+    const list = [
+      { name: "morning", from: "sunrise", to: "08:00" },
+      { name: "night", from: "sunset", to: "sunrise" },
+    ];
+    const at = (h: number) => momentAt(list, new Date(2027, 0, 5, h), winter)?.name;
+    expect([9, 12, 18, 3].map(at)).toEqual([undefined, undefined, "night", "night"]);
+  });
+  it("counts only blinds that are neither there nor on their way", () => {
+    const states = Object.fromEntries(
+      Object.entries({ down: 0, almost: 2, half: 50, up: 100 }).map(([id, p]) => [
+        id,
+        { entity_id: id, state: p ? "open" : "closed", attributes: { current_position: p, supported_features: 15 } },
+      ]),
+    );
+    states.goes = { ...states.up!, entity_id: "goes", state: "closing" };
+    states.gone = { ...states.up!, entity_id: "gone", state: "unavailable" };
+    const h = { states } as unknown as Hass;
+    expect(blindsLeft(h, { name: "x", blinds: Object.keys(states), position: 0 })).toEqual(["half", "up"]);
+  });
+});
+
+it("counts the minutes of a timer and knows when it does not run", () => {
+  const timer = (state: string, finishes_at?: string) => ({ state, attributes: { finishes_at } }) as never;
+  const now = Date.parse("2027-01-01T10:00:00Z");
+  expect(minutesLeft(timer("active", "2027-01-01T10:06:10Z"), now)).toBe(7);
+  expect(minutesLeft(timer("idle"), now)).toBeNull();
+  expect(minutesLeft(undefined)).toBeNull();
 });
 
 describe("blinds", () => {
