@@ -1,6 +1,6 @@
 {
   "name": "paper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Paper and glass cards for Home Assistant, lit by one sun",
   "license": "MIT",
   "private": true,
@@ -23,7 +23,7 @@
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=24"
   }

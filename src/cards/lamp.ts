@@ -82,7 +82,7 @@ class Lamp extends PaperCard<Config> {
     if (typeof wish?.goal == "number" && wish.goal) return this.say("aim", { n: wish.goal });
     if (wish) return this.say(isOn(e) ? "turningOff" : "turningOn");
     if (e.state == "unknown") return this.say("unknown");
-    return isOn(e) ? (this.#dim ? level(e) + " %" : this.say("on")) : this.say("off");
+    return isOn(e) ? (this.#dim ? level(e) + "\u00a0%" : this.say("on")) : this.say("off");
   }
   protected update() {
     const { entity, name, slider } = this.config;

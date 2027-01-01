@@ -15,6 +15,8 @@ interface Config {
   columns: Column[];
   /** false keeps the board still when a scene starts. */
   wave?: boolean;
+  /** Fills the whole screen, over the sidebar and the title bar of Home Assistant. */
+  kiosk?: boolean;
 }
 interface Child extends HTMLElement {
   hass?: Hass;
@@ -35,6 +37,7 @@ class Board extends HTMLElement {
   #cards: Child[] = [];
   #box = document.createElement("div");
   #turn = 0;
+  #editing = false;
   #size = new ResizeObserver(() => this.#fit());
 
   constructor() {
@@ -63,6 +66,11 @@ class Board extends HTMLElement {
     this.#hass = h;
     follow(h);
     for (const c of this.#cards) c.hass = h;
+  }
+  /** Home Assistant sets this while a dashboard is edited. Its bars are needed then. */
+  set preview(on: boolean) {
+    this.#editing = on;
+    this.#fit();
   }
   async #build() {
     const me = ++this.#turn;
@@ -116,6 +124,8 @@ class Board extends HTMLElement {
     this.#size.disconnect();
   }
   #fit() {
+    const full = !!this.#config?.kiosk && !this.#editing && innerWidth >= NARROW;
+    this.toggleAttribute("data-full", full);
     const w = this.clientWidth;
     if (!w) return;
     const narrow = w < NARROW;
@@ -125,7 +135,7 @@ class Board extends HTMLElement {
       this.#box.style.cssText = `--columns:${this.#box.style.getPropertyValue("--columns")}`;
       return;
     }
-    const h = Math.max(400, innerHeight - (this.getBoundingClientRect().top + scrollY));
+    const h = Math.max(400, full ? innerHeight : innerHeight - (this.getBoundingClientRect().top + scrollY));
     const k = Math.min(1.6, w / WIDE, h / HIGH);
     this.style.height = h + "px";
     this.#box.style.transform = k == 1 ? "" : `scale(${k})`;

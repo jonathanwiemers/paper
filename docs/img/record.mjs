@@ -1,5 +1,5 @@
 /* Records docs/img/paper.gif from the sample board. Needs ffmpeg.
-   pnpm site && pnpm exec vite preview --mode site --port 4173, then: node docs/img/record.mjs */
+   pnpm site && pnpm exec vite preview --mode site --port 4747, then: node docs/img/record.mjs */
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -25,7 +25,7 @@ const hour = async (h) => {
 };
 
 await clock(13.5);
-await page.goto("http://localhost:4173/board.html?lang=en&wait");
+await page.goto("http://localhost:4747/board.html?lang=en&wait");
 await page.evaluate(() => {
   const dot = document.createElement("i");
   dot.id = "finger";

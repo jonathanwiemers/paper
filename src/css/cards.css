@@ -40,7 +40,16 @@ button:disabled {
   opacity: 0.45;
 }
 
-/* Board */
+/* Board. As a kiosk it lies over the sidebar (6) and the title bar (4) of Home Assistant, below its dialogs. */
+:host([data-full]) {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+}
+:host([data-full]) .board {
+  padding-top: var(--top);
+  padding-bottom: var(--bottom);
+}
 .board {
   position: relative;
   isolation: isolate;
@@ -154,6 +163,11 @@ button:disabled {
   grid-template-columns: minmax(var(--group), auto) 1fr;
   gap: var(--near);
   align-items: center;
+}
+/* A day without times needs no room for them. */
+.day:not(:has(.ev > .v:first-child)) .ev {
+  grid-template-columns: auto 1fr;
+  gap: var(--pair);
 }
 .ev b {
   --lh: 1.35;
