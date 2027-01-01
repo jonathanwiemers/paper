@@ -1,6 +1,7 @@
 import { icon } from "../kit/icons";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, put, raw, text } from "../ha/html";
+import { slide } from "../ha/slide";
 import { GONE, type Entity } from "../ha/types";
 import { wishes } from "../ha/wish";
 
@@ -61,30 +62,30 @@ class Media extends PaperCard<Config> {
       if (!service || !this.hass) return;
       const h = this.hass;
       const was = this.state(id);
-      const sign = (e?: Entity) => `${e?.state}|${e?.attributes.media_title}`;
+      const moved = k == "play" ? "" : "media_position_updated_at";
+      const sign = (e?: Entity) => `${e?.state}|${e?.attributes.media_title}|${e?.attributes[moved]}`;
       void wishes.ask(id, {
         goal: k,
         met: (n) => sign(n.states[id]) != sign(was),
+        /* Back often starts the same title again, which cannot be told from no answer. */
+        enough: k == "prev",
         act: () => h.callService("media_player", service, {}, { entity_id: id }),
       });
     };
-    const r = this.$<HTMLInputElement>("input");
-    r.oninput = () => {
-      this.#drag = +r.value;
-      this.refresh();
-    };
-    r.onchange = () => {
-      const goal = +r.value;
-      const id = this.#one.entity;
-      const h = this.hass;
-      this.#drag = null;
-      if (h)
+    slide(this.$<HTMLInputElement>("input"), {
+      aim: (v) => (this.#drag = v),
+      draw: this.refresh,
+      go: (goal) => {
+        const id = this.#one.entity;
+        const h = this.hass;
+        if (!h) return;
         void wishes.ask(id + "#volume", {
           goal,
           met: (n) => Math.abs(volume(n.states[id]) - goal) <= 1,
           act: () => h.callService("media_player", "volume_set", { volume_level: goal / 100 }, { entity_id: id }),
         });
-    };
+      },
+    });
   }
   protected update() {
     const one = this.#one;

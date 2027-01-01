@@ -13,6 +13,10 @@ export interface Ask {
   act(): Promise<unknown>;
   /** Something that changes while the device works, for example its position. Each change starts the clock again. */
   trace?(h: Hass): unknown;
+  /** True while the device is known to be at work. Then the wait goes on, even if nothing else changes. */
+  busy?(h: Hass): boolean;
+  /** A command that was carried out is answer enough, because the goal cannot be seen. */
+  enough?: boolean;
   ms?: number;
 }
 type Entry = { -readonly [K in keyof Wish]: Wish[K] } & {
@@ -44,7 +48,7 @@ export class Wishes extends EventTarget {
       if (this.#all.get(key) === e) this.#fail(key, e);
       return;
     }
-    if (this.#hass && this.#all.get(key) === e && ask.met(this.#hass)) this.drop(key);
+    if (this.#all.get(key) === e && (ask.enough || (this.#hass && ask.met(this.#hass)))) this.drop(key);
   }
 
   /** Forget a wish, for example because the blind was stopped. */
@@ -57,7 +61,7 @@ export class Wishes extends EventTarget {
 
   /** Called with every new state of the home. */
   see(h: Hass) {
-    if (h === this.#hass) return;
+    if (h.states === this.#hass?.states) return;
     this.#hass = h;
     let changed = false;
     for (const [key, e] of [...this.#all]) {
@@ -78,7 +82,10 @@ export class Wishes extends EventTarget {
 
   #wait(key: string, e: Entry) {
     clearTimeout(e.timer);
-    e.timer = setTimeout(() => this.#fail(key, e), e.ask.ms ?? 10_000);
+    e.timer = setTimeout(
+      () => (this.#hass && e.ask.busy?.(this.#hass) ? this.#wait(key, e) : this.#fail(key, e)),
+      e.ask.ms ?? 10_000,
+    );
   }
   #fail(key: string, e: Entry) {
     clearTimeout(e.timer);

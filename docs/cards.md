@@ -62,4 +62,4 @@ Icons are either a drawing of Paper (`up`, `down`, `sofa`, `desk`, `floor`, `she
 
 ### How Paper waits
 
-A card never claims that something worked. It shows what you asked for, waits until Home Assistant reports it, and says so when nothing answers within `timeout` seconds (default 10). Opening a lock always asks first.
+A card never claims that something worked. It shows what you asked for, waits until Home Assistant reports it, and says so when nothing answers within `timeout` seconds (default 10). Anything done to a lock except locking it asks first, in every card. In `paper-watch-card`, the `tap_action` of a lock is used for opening; locking is always `lock.lock`.

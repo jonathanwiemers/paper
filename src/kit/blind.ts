@@ -14,9 +14,18 @@ export interface BlindState {
   fail?: boolean;
   /** The position is not known. */
   busy?: boolean;
+  /** Some blinds only know open and closed, so a number would be made up. */
+  rough?: boolean;
+  /** Nobody knows where it is, but it can be moved. */
+  unsure?: boolean;
   /** Replaces the resting text. */
   say?: string;
 }
+/** Opening or closing, with the position when there is one. */
+export const movingText = (say: Say, up: boolean, n: number, rough?: boolean) => {
+  const s = say(up ? "opening" : "closing", { n });
+  return rough ? s.split(",")[0]! : s;
+};
 export interface BlindView {
   draw(s: BlindState): void;
 }
@@ -57,8 +66,10 @@ export function blindView(
           : s.sent
             ? say("sent")
             : go
-              ? say(s.goal > s.pos ? "opening" : "closing", { n: p })
-              : (s.say ?? (p == 0 ? say("closed") : p == 100 ? say("open") : say("partly", { n: p })));
+              ? movingText(say, s.goal > s.pos, p, s.rough)
+              : s.unsure
+                ? say("unknownPos")
+                : (s.say ?? (p == 0 ? say("closed") : p == 100 ? say("open") : say("partly", { n: p })));
     pl.style.height = top(s.pos);
     gl.style.height = gr.style.top = top(aim ?? s.goal);
     W.toggleAttribute("data-goes", go || aim != null);
@@ -70,7 +81,7 @@ export function blindView(
       const t = s.fail && i == held ? say("again") : go && !s.sent && !s.fail && i == held ? say("stop") : names[i]!;
       const node = k.firstChild as Text;
       if (node.data != t) node.data = t;
-      k.setAttribute("aria-pressed", String(!s.busy && !go && !s.fail && p == LEVELS[i]));
+      k.setAttribute("aria-pressed", String(!s.busy && !s.unsure && !go && !s.fail && p == LEVELS[i]));
     });
     if (went && !go && !s.fail)
       anim(

@@ -74,9 +74,14 @@ class Energy extends PaperCard<Config> {
       (kind == "grid" && this.config.grid_import == "negative");
     return (unit == "W" ? n / 1000 : unit == "MW" ? n * 1000 : n) * (turn ? -1 : 1) || 0;
   }
+  protected again(fresh: boolean) {
+    if (fresh) this.#past = undefined;
+    void this.#load();
+  }
   async #load() {
     const h = this.hass;
     if (!h?.connected) return;
+    const config = this.config;
     const kinds = (["solar", "home", "battery"] as const).filter((k) => this.config[k]);
     const end = Date.now();
     const start = end - HOURS * 36e5;
@@ -113,6 +118,7 @@ class Energy extends PaperCard<Config> {
     } catch {
       /* The numbers still work without a past. */
     }
+    if (config !== this.config) return;
     this.#past = past;
     this.#until = end;
     this.refresh();

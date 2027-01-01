@@ -4,7 +4,7 @@ import { card, needs, PaperCard } from "../ha/card";
 import { batteryText, momentOf } from "../ha/format";
 import { html, put, raw } from "../ha/html";
 import { tap } from "../ha/tap";
-import { GONE, num, type Action, type Entity } from "../ha/types";
+import { away, num, type Action, type Entity } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Row {
@@ -61,7 +61,7 @@ class Watch extends PaperCard<Config> {
   }
   #turn(r: Row) {
     const e = this.state(r.entity);
-    if (!this.hass || !e || GONE.has(e.state)) return;
+    if (!this.hass || !e || away(e)) return;
     const n = this.name(r.entity, r.name);
     const unlock = e.state == "locked";
     const own = {
@@ -69,15 +69,14 @@ class Watch extends PaperCard<Config> {
       perform_action: unlock ? "lock.unlock" : "lock.lock",
       target: { entity_id: r.entity },
     };
-    const a: Action = { ...(r.tap_action ?? own) };
-    /* Opening a door always asks first. Locking it asks only when the configuration says so. */
-    if (unlock) a.confirmation ||= true;
-    tap(this, this.hass, r.entity, a, {
+    /* An own action is for opening, and tap() always asks before that. Locking is always the same. */
+    tap(this, this.hass, r.entity, (unlock && r.tap_action) || own, {
       ms: (this.config.timeout ?? 20) * 1000,
       title: unlock ? this.say("unlockAsk", { n }) : this.say("lockOf", { n }) + "?",
       yes: this.say(unlock ? "unlock" : "lock"),
       no: this.say("cancel"),
       goal: unlock ? undefined : "locked",
+      change: true,
     });
   }
   #alert(r: Row) {
@@ -99,7 +98,7 @@ class Watch extends PaperCard<Config> {
     if (phase == "failed") return [this.say("silent"), true];
     if (phase || (isLock(r) && BUSY.includes(e.state))) return [this.say("switching"), false];
 
-    const isBattery = e.attributes.device_class == "battery";
+    const isBattery = e.attributes.device_class == "battery" && num(e) != null;
     const level = num(this.state(r.battery)) ?? (isBattery ? num(e) : null);
     const low = level != null && level < (r.low ?? 10);
     const power = batteryText(this.say, level, num(this.state(r.days_left)));
@@ -115,7 +114,9 @@ class Watch extends PaperCard<Config> {
       if (e.state == "jammed") return this.say("jammed");
       return this.say("since", { s: this.say("unlocked"), t: momentOf(new Date(e.last_changed), this.hass) });
     }
-    const wet = e.attributes.device_class == "moisture";
+    const kind = e.attributes.device_class;
+    const wet = kind == "moisture";
+    if (kind == "battery" && /^(on|off)$/.test(e.state)) return this.say(e.state == "on" ? "weak" : "fine");
     return e.state == "on"
       ? this.say(wet ? "wetNow" : "on")
       : e.state == "off"
@@ -158,7 +159,7 @@ class Watch extends PaperCard<Config> {
         class="g key dot"
         data-i="${i}"
         aria-label="${this.say(locked ? "unlockOf" : "lockOf", { n })}"
-        ${raw(!e || GONE.has(e.state) ? " disabled" : "")}
+        ${raw(away(e) ? " disabled" : "")}
       >
         ${raw(icon(locked ? "unlock" : "lock"))}
       </button>`;

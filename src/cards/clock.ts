@@ -3,7 +3,7 @@ import { card, PaperCard } from "../ha/card";
 import { timeOf } from "../ha/format";
 import { html, put, raw, text } from "../ha/html";
 import { isDark } from "../ha/sun";
-import { GONE } from "../ha/types";
+import { away, GONE } from "../ha/types";
 
 interface Config {
   weather?: string;
@@ -41,7 +41,10 @@ const weekday = (d: Date, lang: string) => d.toLocaleDateString(lang, { weekday:
 
 class Clock extends PaperCard<Config> {
   #days?: Day[];
-  #end?: Promise<(() => void) | void>;
+  #end?: Promise<() => void>;
+  #asked?: object;
+  #retry?: ReturnType<typeof setTimeout>;
+  #lost = false;
 
   static getStubConfig(h: { states: object }) {
     return { weather: Object.keys(h.states).find((e) => e.startsWith("weather.")) };
@@ -67,19 +70,36 @@ class Clock extends PaperCard<Config> {
   protected start() {
     const id = this.config.weather;
     if (!this.#count || !id || this.#end) return;
-    const take = (days: Day[]) => {
-      this.#days = days;
+    clearTimeout(this.#retry);
+    /* Answers to an older request are ignored. */
+    const mine = (this.#asked = {});
+    this.#end = this.hass!.connection.subscribeMessage<{ forecast: Day[] | null }>(
+      (m) => {
+        if (this.#asked !== mine) return;
+        this.#days = m.forecast ?? [];
+        this.refresh();
+      },
+      { type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: id },
+    );
+    this.#end.catch((e: { code?: string } | undefined) => {
+      if (this.#asked !== mine) return;
+      this.#end = undefined;
+      this.#days ??= [];
       this.refresh();
-    };
-    this.#end = this.hass!.connection.subscribeMessage<{ forecast: Day[] | null }>((m) => take(m.forecast ?? []), {
-      type: "weather/subscribe_forecast",
-      forecast_type: "daily",
-      entity_id: id,
-    }).catch(() => take([]));
+      /* While Home Assistant starts, the weather is not there yet. Weather without daily values never will be. */
+      if (e?.code != "forecast_not_supported") this.#retry = setTimeout(() => this.start(), 10_000);
+    });
   }
   protected stop() {
-    this.#end?.then((end) => end?.());
-    this.#end = undefined;
+    clearTimeout(this.#retry);
+    /* After a lost connection the old subscription may be gone already. */
+    void this.#end?.then((end) => end()).catch(() => undefined);
+    this.#end = this.#asked = undefined;
+  }
+  protected again(fresh: boolean) {
+    if (fresh) this.#days = undefined;
+    this.stop();
+    this.start();
   }
   #weather(): string {
     const w = this.state(this.config.weather);
@@ -95,6 +115,10 @@ class Clock extends PaperCard<Config> {
     text(this.$("time"), timeOf(now, this.hass, false));
     text(this.$(".clock .n"), now.toLocaleDateString(this.locale, { weekday: "long", day: "numeric", month: "long" }));
     if (!this.config.weather) return;
+    /* The weather was away and is back: its old subscription is dead. */
+    const lost = !!this.hass && away(this.state(this.config.weather));
+    if (this.#lost && !lost && this.isConnected) this.again(false);
+    this.#lost = lost;
     const sky = SKY[this.state(this.config.weather)?.state ?? ""]?.[0] ?? "overcast";
     put(
       this.$(".wx"),

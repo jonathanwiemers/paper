@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { byDay } from "../src/ha/agenda";
+import { blindOf, moveBlinds, stopBlinds } from "../src/ha/blind";
 import { resample, scale } from "../src/ha/chart";
-import { Wishes } from "../src/ha/wish";
+import { opensDoor } from "../src/ha/act";
+import { wishes, Wishes } from "../src/ha/wish";
+import { findRooms } from "../src/ha/rooms";
 import type { Hass } from "../src/ha/types";
 import { air } from "../src/kit/air";
 import { light, lightHour } from "../src/kit/light";
@@ -66,6 +69,98 @@ describe("wish", () => {
     await first;
     expect(w.get("x")).toMatchObject({ goal: 50, phase: "sent" });
   });
+});
+
+describe("wish with a device that says little", () => {
+  const states = (state: string) => home(state);
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  it("waits on while the device is at work", async () => {
+    const w = new Wishes();
+    w.see(states("closing"));
+    await w.ask("x", {
+      goal: 0,
+      act: async () => {},
+      met: (h) => h.states.x!.state == "closed",
+      busy: (h) => h.states.x!.state == "closing",
+    });
+    vi.advanceTimersByTime(60_000);
+    expect(w.get("x")?.phase).toBe("sent");
+    w.see(states("closed"));
+    expect(w.get("x")).toBeUndefined();
+  });
+  it("takes a carried out command as the answer when the goal cannot be seen", async () => {
+    const w = new Wishes();
+    w.see(states("unknown"));
+    await w.ask("x", { goal: 0, act: async () => {}, met: () => false, enough: true });
+    expect(w.get("x")).toBeUndefined();
+  });
+});
+
+describe("blinds", () => {
+  const make = (list: Record<string, [state: string, features: number, position?: number]>) => {
+    const calls: [string, object, string[]][] = [];
+    const states = Object.fromEntries(
+      Object.entries(list).map(([id, [state, supported_features, current_position]]) => [
+        id,
+        { entity_id: id, state, attributes: { supported_features, current_position } },
+      ]),
+    );
+    const callService = async (_: string, service: string, data: object, target: { entity_id: string[] }) =>
+      void calls.push([service, data, target.entity_id]);
+    const h = { states, callService } as unknown as Hass;
+    wishes.see(h);
+    return { h, calls };
+  };
+  it("stops only those that can stop, because one refusal would stop none", async () => {
+    const { h, calls } = make({ a: ["closing", 15, 40], b: ["closing", 3] });
+    await stopBlinds(h, ["a", "b"]);
+    expect(calls).toEqual([["stop_cover", {}, ["a"]]]);
+  });
+  it("sends each blind what it understands", () => {
+    const { h, calls } = make({
+      full: ["open", 15, 100],
+      simple: ["open", 3],
+      slider: ["open", 4, 100],
+      off: ["unavailable", 15],
+    });
+    moveBlinds(h, ["full", "simple", "slider", "off"], 0, 1000);
+    expect(calls).toEqual([
+      ["close_cover", {}, ["full", "simple"]],
+      ["set_cover_position", { position: 0 }, ["slider"]],
+    ]);
+    for (const id of ["full", "simple", "slider"]) wishes.drop(id);
+  });
+  it("does not call a blind open while it is still opening", () => {
+    const { h } = make({ a: ["opening", 11], b: ["unknown", 11] });
+    expect(blindOf(h, "a")).toMatchObject({ pos: 0, goal: 100, moves: true });
+    expect(blindOf(h, "b")).toMatchObject({ gone: false, unsure: true });
+  });
+});
+
+it("knows every action that could open a door", () => {
+  const does = (perform_action: string, more: object = {}) => ({ action: "perform-action", perform_action, ...more });
+  const lock = { target: { entity_id: ["lock.door"] } };
+  expect(opensDoor(does("lock.lock", lock), "lock.door")).toBe(false);
+  expect(opensDoor({ action: "more-info" }, "lock.door")).toBe(false);
+  for (const a of [
+    does("lock.unlock", lock),
+    does("lock.open", lock),
+    does("homeassistant.turn_off", lock),
+    does("script.door", { data: { entity: "lock.door" } }),
+  ])
+    expect(opensDoor(a, "sensor.door"), a.perform_action).toBe(true);
+  expect(opensDoor({ action: "toggle" }, "lock.door")).toBe(true);
+});
+
+it("finds rooms again when devices arrive after entities", () => {
+  const entities = { h: { entity_id: "sensor.h", device_id: "d" }, t: { entity_id: "sensor.t", device_id: "d" } };
+  const kind = (device_class: string) => ({ state: "1", attributes: { device_class } });
+  const states = { "sensor.h": kind("humidity"), "sensor.t": kind("temperature") };
+  const h = { entities, states } as unknown as Hass;
+  expect(findRooms(h)).toEqual([]);
+  const full = { ...h, devices: { d: { area_id: "bath" } }, areas: { bath: { area_id: "bath", name: "Bath" } } };
+  expect(findRooms(full)).toEqual([{ name: "Bath", humidity: "sensor.h", temperature: "sensor.t" }]);
 });
 
 describe("light", () => {

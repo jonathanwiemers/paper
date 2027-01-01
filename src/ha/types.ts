@@ -25,6 +25,7 @@ export interface Action {
   perform_action?: string;
   service?: string;
   data?: object;
+  service_data?: object;
   target?: object;
   navigation_path?: string;
   confirmation?: boolean | { text?: string };
@@ -34,6 +35,8 @@ export interface CardConfig {
   [k: string]: unknown;
 }
 export const GONE = new Set(["unavailable", "unknown"]);
+/** Cannot be reached. An unknown state is different: the device may still listen. */
+export const away = (e?: Entity) => !e || e.state == "unavailable";
 export const num = (e: Entity | undefined): number | null => {
   const v = e && !GONE.has(e.state) ? Number(e.state) : NaN;
   return Number.isFinite(v) ? v : null;

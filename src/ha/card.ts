@@ -33,7 +33,10 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
       addEventListener("pointerup", end, { once: true });
       addEventListener("pointercancel", end, { once: true });
       this.#hold = setTimeout(() => {
-        addEventListener("click", (c) => c.stopPropagation(), { once: true, capture: true });
+        /* The click that ends the hold is not a tap. If none comes, the next touch is a tap again. */
+        const block = (c: Event) => c.stopPropagation();
+        addEventListener("click", block, { once: true, capture: true });
+        addEventListener("pointerdown", () => removeEventListener("click", block, true), { once: true, capture: true });
         moreInfo(this, id);
       }, 600);
     });
@@ -48,6 +51,8 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
   /** Runs once the card is on the page and knows the home, and again after it was away. */
   protected start(): void {}
   protected stop(): void {}
+  /** Loads again: after a lost connection, and fresh when the configuration has changed. */
+  protected again(_fresh: boolean): void {}
   /** True while the card waits for its first values. */
   protected waiting(): boolean {
     return false;
@@ -57,6 +62,7 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
     this.check(c);
     this.config = c;
     this.#built = false;
+    if (this.#hass && this.isConnected) this.again(true);
     this.refresh();
   }
   get hass(): Hass | undefined {
@@ -73,11 +79,14 @@ export abstract class PaperCard<C extends object = CardConfig> extends HTMLEleme
       this.#built = false;
     }
     if (!p && this.isConnected) this.start();
+    if (p && !p.connected && h.connected && this.isConnected) this.again(false);
     if (
       !this.#built ||
       !p ||
       p.connected !== h.connected ||
       p.entities !== h.entities ||
+      p.devices !== h.devices ||
+      p.areas !== h.areas ||
       this.uses().some((id) => id && p.states[id] !== h.states[id])
     )
       this.refresh();

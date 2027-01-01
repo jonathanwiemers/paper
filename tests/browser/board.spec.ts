@@ -241,3 +241,82 @@ test("the page shows every card once", async ({ page }) => {
   await expect(page.locator("paper-air-card .fig").first()).toHaveText("21.4°");
   expect(errors).toEqual([]);
 });
+
+/** Puts one card with its own configuration on the page, next to the board. */
+const alone = (page: Page, config: object) =>
+  page.evaluate((config: any) => {
+    const e = document.createElement(config.type.replace("custom:", "")) as any;
+    e.setConfig(config);
+    e.id = "alone";
+    e.style.cssText = "position:fixed;inset:20px auto auto 20px;width:320px;z-index:5";
+    document.body.append(e);
+    home.show((h) => (e.hass = h));
+  }, config);
+
+test("no card opens a door without asking, whatever its action is", async ({ page }) => {
+  await open(page);
+  const action = { action: "perform-action", perform_action: "lock.unlock", target: { entity_id: "lock.back_door" } };
+  await alone(page, { type: "custom:paper-tile-card", entity: "binary_sensor.leak", tap_action: action });
+  await page.locator("#alone button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await page.evaluate(() => home.calls.length)).toBe(0);
+});
+
+test("an own action of a lock is only for opening", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => home.set({ "lock.back_door": { state: "unlocked" } }));
+  const action = { action: "perform-action", perform_action: "lock.open", target: { entity_id: "lock.back_door" } };
+  await alone(page, { type: "custom:paper-watch-card", rows: [{ entity: "lock.back_door", tap_action: action }] });
+  await page.locator("#alone").getByRole("button", { name: "Lock Back door" }).click();
+  expect(await page.evaluate(() => home.calls.map((c) => c.service))).toEqual(["lock.lock"]);
+});
+
+test("a scene says started only after Home Assistant has taken it", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (home.hass.callService = () => new Promise(() => {})));
+  await alone(page, { type: "custom:paper-scene-card", entity: "script.good_night" });
+  await page.locator("#alone button").click();
+  await expect(page.locator("#alone")).toContainText("Sent");
+  await page.waitForTimeout(300);
+  await expect(page.locator("#alone")).not.toContainText("Started");
+});
+
+test("the forecast comes back when the weather was not ready at first", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await page.evaluate(() => {
+    const real = home.hass.connection.subscribeMessage;
+    let first = true;
+    home.hass.connection.subscribeMessage = ((cb: any, msg: any) => {
+      if (!first) return real.call(home.hass.connection, cb, msg);
+      first = false;
+      return Promise.reject({ code: "invalid_entity_id" });
+    }) as typeof real;
+  });
+  const weather = await page.evaluate(() => Object.keys(home.hass.states).find((e) => e.startsWith("weather."))!);
+  await alone(page, { type: "custom:paper-clock-card", weather });
+  await expect(page.locator("#alone .fc")).toBeHidden();
+  await page.clock.runFor(11_000);
+  await expect(page.locator("#alone .fc")).toContainText("°");
+});
+
+test("a changed configuration is used at once", async ({ page }) => {
+  await open(page);
+  const weather = await page.evaluate(() => Object.keys(home.hass.states).find((e) => e.startsWith("weather."))!);
+  await alone(page, { type: "custom:paper-clock-card" });
+  await expect(page.locator("#alone .fc")).toBeHidden();
+  await page.evaluate(
+    (weather) => (document.querySelector("#alone") as any).setConfig({ type: "x", weather }),
+    weather,
+  );
+  await expect(page.locator("#alone .fc")).toContainText("°");
+});
+
+test("a lamp that does not know its state can still be switched", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => home.set({ "light.office": { state: "unknown" } }));
+  const lamp = page.locator("paper-lamp-card .lamp", { hasText: "Office" });
+  await expect(lamp.locator(".v")).toHaveText("Unknown");
+  await lamp.click();
+  await expect(lamp).toHaveAttribute("data-on");
+});

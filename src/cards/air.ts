@@ -1,13 +1,9 @@
 import { airTile, LIMITS, type Limits } from "../kit/air";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, put, raw } from "../ha/html";
+import { findRooms, type Room } from "../ha/rooms";
 import { num, type Hass } from "../ha/types";
 
-interface Room {
-  name?: string;
-  temperature?: string;
-  humidity?: string;
-}
 interface Config {
   rooms?: Room[];
   /** Area ids in this order. Without rooms and areas, every area with a humidity sensor is shown. */
@@ -17,30 +13,12 @@ interface Config {
   limits?: Partial<Limits>;
   columns?: number;
 }
-type Place = { entity_id: string; device_id?: string | null; area_id?: string | null };
-
-/** Rooms by area: a humidity sensor, and the temperature sensor of the same device. */
-export function findRooms(h: Hass, areas?: string[], names: Record<string, string> = {}): Room[] {
-  const kind = (id: string) => h.states[id]?.attributes.device_class;
-  const area = (r: Place) => r.area_id ?? (r.device_id ? h.devices?.[r.device_id]?.area_id : null);
-  const title = (a: string) => names[a] ?? h.areas?.[a]?.name ?? a;
-  const sensors = Object.values(h.entities ?? {}).filter((r): r is Place => !!r?.entity_id.startsWith("sensor."));
-  const found = new Map<string, Room>();
-  for (const r of sensors) {
-    const a = area(r);
-    if (!a || found.has(a) || kind(r.entity_id) != "humidity") continue;
-    const t = sensors.find(
-      (x) => kind(x.entity_id) == "temperature" && (r.device_id ? x.device_id == r.device_id : area(x) == a),
-    );
-    found.set(a, { name: title(a), humidity: r.entity_id, temperature: t?.entity_id });
-  }
-  if (areas) return areas.map((a) => found.get(a) ?? { name: title(a) });
-  return [...found.values()].sort((a, b) => a.name!.localeCompare(b.name!));
-}
-
 class Air extends PaperCard<Config> {
   #rooms: Room[] = [];
-  #from: unknown = null;
+  #from: unknown[] = [];
+  #found = 0;
+  #tries = 0;
+  #retry?: ReturnType<typeof setTimeout>;
 
   static getStubConfig() {
     return {};
@@ -52,18 +30,36 @@ class Air extends PaperCard<Config> {
     return this.#rooms.flatMap((r) => [r.temperature, r.humidity]);
   }
   protected build() {
-    this.#from = null;
+    this.#from = [];
+    this.#tries = 0;
     const n = Math.max(1, Math.round(Number(this.config.columns) || 4));
     this.put(html`<div class="rooms" style="--n:${n}"></div>`);
+  }
+  protected stop() {
+    clearTimeout(this.#retry);
+  }
+  /** Entities, devices, areas and states arrive one after the other, in any order. */
+  #search(h: Hass) {
+    const c = this.config;
+    if (c.rooms) return void (this.#rooms = c.rooms);
+    const from = [h.entities, h.devices, h.areas];
+    if (from.every((x, i) => x === this.#from[i]) && Date.now() - this.#found < 55_000) return;
+    this.#from = from;
+    this.#found = Date.now();
+    this.#rooms = findRooms(h, c.areas, c.names);
+    clearTimeout(this.#retry);
+    const all = this.#rooms.length && this.#rooms.every((r) => r.humidity);
+    if (all || this.#tries++ > 20 || !this.isConnected) return;
+    this.#retry = setTimeout(() => {
+      this.#found = 0;
+      this.refresh();
+    }, 5_000);
   }
   protected update() {
     const h = this.hass;
     const c = this.config;
     if (!h) this.#rooms = c.rooms ?? (c.areas ?? ["", "", "", ""]).map((a) => ({ name: c.names?.[a] ?? "\u00a0" }));
-    else if (this.#from !== h.entities) {
-      this.#from = h.entities;
-      this.#rooms = c.rooms ?? findRooms(h, c.areas, c.names);
-    }
+    else this.#search(h);
     const box = this.$(".rooms");
     while (box.children.length > this.#rooms.length) box.lastElementChild!.remove();
     /* Each tile is redrawn only when its own numbers change, so a swaying tile is not disturbed by its neighbour. */

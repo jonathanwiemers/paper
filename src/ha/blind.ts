@@ -1,9 +1,12 @@
 /* Blinds of Home Assistant. Position 100 is open. Blinds without a position only know open and closed. */
 import type { BlindState } from "../kit/blind";
-import { GONE, type Entity, type Hass } from "./types";
+import { away, type Entity, type Hass } from "./types";
 import { wishes } from "./wish";
 
+const OPEN = 1;
+const CLOSE = 2;
 const SET_POSITION = 4;
+const STOP = 8;
 /** A motor rarely stops exactly where it was told to. */
 const NEAR = 3;
 
@@ -16,21 +19,49 @@ export interface One {
   gone: boolean;
   /** 1 up, -1 down, 0 when Home Assistant does not say. */
   way: number;
+  /** The position is a number, not only open or closed. */
+  exact: boolean;
+  /** Nobody knows where it is. It can still be moved. */
+  unsure: boolean;
+  stops: boolean;
 }
-const position = (e: Entity) => Number(e.attributes.current_position ?? (e.state == "closed" ? 0 : 100));
-const hasPosition = (e?: Entity) => !!((e?.attributes.supported_features ?? 0) & SET_POSITION);
 const way = (e: Entity) => (e.state == "opening" ? 1 : e.state == "closing" ? -1 : 0);
+const exact = (e: Entity) => e.attributes.current_position != null;
+const unsure = (e: Entity) => !exact(e) && e.state == "unknown";
+/* Without a position, a blind that opens was closed, and the other way round. */
+const position = (e: Entity) =>
+  exact(e)
+    ? Number(e.attributes.current_position)
+    : unsure(e)
+      ? 50
+      : e.state == "closed" || e.state == "opening"
+        ? 0
+        : 100;
+const has = (e: Entity | undefined, bit: number) => !!((e?.attributes.supported_features ?? 0) & bit);
 
 export function blindOf(h: Hass, id: string): One {
   const e = h.states[id];
-  if (!e || GONE.has(e.state)) return { pos: 0, goal: 0, moves: false, sent: false, fail: false, gone: true, way: 0 };
+  const none = { pos: 0, goal: 0, moves: false, sent: false, fail: false, way: 0, exact: false, unsure: false };
+  if (!e || away(e)) return { ...none, gone: true, stops: false };
   const wish = wishes.get(id);
-  const fail = wish?.phase == "failed";
-  const pos = position(e);
   const w = way(e);
+  /* A blind that moves has answered, even if it says nothing more for a while. */
+  const fail = wish?.phase == "failed" && !w;
+  const pos = position(e);
   /* Somebody else may move it. Then the goal is not known, only the direction. */
-  const goal = wish && !fail ? Number(wish.goal) : w > 0 ? 100 : w < 0 ? 0 : pos;
-  return { pos, goal, moves: goal != pos, sent: wish?.phase == "sent" && !w, fail, gone: false, way: w };
+  const goal = wish && wish.phase != "failed" ? Number(wish.goal) : w > 0 ? 100 : w < 0 ? 0 : pos;
+  return {
+    pos,
+    goal,
+    moves: goal != pos,
+    sent: wish?.phase == "sent" && !w,
+    fail,
+    gone: false,
+    way: w,
+    exact: exact(e),
+    unsure: unsure(e),
+    stops: has(e, STOP),
+  };
 }
 
 /** Several blinds as one: the slats show the average, and one silent blind is enough to say so. */
@@ -43,17 +74,22 @@ export function sumUp(list: One[]): BlindState {
     goal: mean((b) => b.goal),
     sent: waits.length > 0 && waits.every((b) => b.sent),
     fail: !waits.length && known.some((b) => b.fail),
+    rough: known.some((b) => !b.exact),
+    unsure: known.length > 0 && known.every((b) => b.unsure),
   };
 }
 
 export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
-  const ready = ids.filter((id) => h.states[id] && !GONE.has(h.states[id].state));
+  const ready = ids.filter((id) => !away(h.states[id]));
   /* Ends need no position, so every blind understands them. Between them, a simple blind takes the nearer end. */
   const calls = new Map<string, string[]>();
   const goals = new Map<string, number>();
   for (const id of ready) {
-    const g = hasPosition(h.states[id]) ? goal : goal >= 50 ? 100 : 0;
-    const service = g == 100 ? "open_cover" : g == 0 ? "close_cover" : "set_cover_position";
+    const e = h.states[id];
+    const g = has(e, SET_POSITION) ? goal : goal >= 50 ? 100 : 0;
+    const end = g == 100 ? "open_cover" : g == 0 ? "close_cover" : "";
+    const only = has(e, SET_POSITION) && !has(e, g ? OPEN : CLOSE);
+    const service = end && !only ? end : "set_cover_position";
     goals.set(id, g);
     calls.set(service, [...(calls.get(service) ?? []), id]);
   }
@@ -68,16 +104,25 @@ export function moveBlinds(h: Hass, ids: string[], goal: number, ms: number) {
         ms,
         met: (n) => {
           const e = n.states[id];
-          return !!e && !GONE.has(e.state) && way(e) == 0 && Math.abs(position(e) - g) <= NEAR;
+          return !!e && !away(e) && !unsure(e) && way(e) == 0 && Math.abs(position(e) - g) <= NEAR;
         },
         trace: (n) => `${n.states[id]?.state}|${n.states[id]?.attributes.current_position}`,
+        busy: (n) => !!n.states[id] && way(n.states[id]) != 0,
+        enough: unsure(h.states[id]!),
         act: () => sent,
       });
     }
   }
 }
 
-export function stopBlinds(h: Hass, ids: string[]) {
-  for (const id of ids) wishes.drop(id);
-  return h.callService("cover", "stop_cover", {}, { entity_id: ids }).catch(() => undefined);
+/** One blind that cannot stop would make Home Assistant refuse the command for all of them. */
+export async function stopBlinds(h: Hass, ids: string[]) {
+  const list = ids.filter((id) => !away(h.states[id]) && has(h.states[id], STOP));
+  if (!list.length) return;
+  try {
+    await h.callService("cover", "stop_cover", {}, { entity_id: list });
+  } catch {
+    return; /* They still move, and the card keeps showing that. */
+  }
+  for (const id of list) wishes.drop(id);
 }

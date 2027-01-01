@@ -3,8 +3,9 @@ import { lit } from "../kit/motion";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, raw, text } from "../ha/html";
 import { canDim, isOn, level, setLamp } from "../ha/light";
+import { slide } from "../ha/slide";
 import { tap } from "../ha/tap";
-import { GONE, type Action } from "../ha/types";
+import { away, type Action } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Config {
@@ -48,21 +49,16 @@ class Lamp extends PaperCard<Config> {
     );
     this.$("button").onclick = () => this.#toggle();
     if (!this.#dim) return;
-    const r = this.$<HTMLInputElement>("input");
-    r.oninput = () => {
-      this.#drag = +r.value;
-      this.refresh();
-    };
-    r.onchange = () => {
-      const goal = +r.value;
-      this.#drag = null;
-      if (this.hass) void setLamp(this.hass, entity, goal, this.#ms);
-    };
+    slide(this.$<HTMLInputElement>("input"), {
+      aim: (v) => (this.#drag = v),
+      draw: this.refresh,
+      go: (v) => this.hass && void setLamp(this.hass, entity, v, this.#ms),
+    });
   }
   #toggle() {
     const { entity, tap_action: a } = this.config;
     const e = this.state(entity);
-    if (!this.hass || !e || GONE.has(e.state)) return;
+    if (!this.hass || !e || away(e)) return;
     const wish = wishes.get(entity);
     /* A second tap while waiting means: I changed my mind. */
     const on = wish && wish.phase != "failed" && typeof wish.goal == "boolean" ? !wish.goal : !isOn(e);
@@ -82,9 +78,10 @@ class Lamp extends PaperCard<Config> {
     if (this.#drag != null) return this.#drag ? this.say("aim", { n: this.#drag }) : this.say("off");
     if (wish?.phase == "failed") return this.say("silent");
     if (!e) return this.say("missing");
-    if (GONE.has(e.state)) return this.say("gone");
+    if (away(e)) return this.say("gone");
     if (typeof wish?.goal == "number" && wish.goal) return this.say("aim", { n: wish.goal });
     if (wish) return this.say(isOn(e) ? "turningOff" : "turningOn");
+    if (e.state == "unknown") return this.say("unknown");
     return isOn(e) ? (this.#dim ? level(e) + " %" : this.say("on")) : this.say("off");
   }
   protected update() {
@@ -96,7 +93,7 @@ class Lamp extends PaperCard<Config> {
     const on = isOn(e);
     const box = this.$(".lamp");
     lit(box, on);
-    const gone = !!this.hass && (!e || GONE.has(e.state));
+    const gone = !!this.hass && away(e);
     box.toggleAttribute("data-wait", !!wish && wish.phase != "failed");
     box.toggleAttribute("data-fail", wish?.phase == "failed");
     box.classList.toggle("gone", gone);

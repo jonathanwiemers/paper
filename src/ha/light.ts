@@ -17,6 +17,8 @@ export function setLamp(h: Hass, id: string, goal: boolean | number, ms?: number
   return wishes.ask(id, {
     goal,
     ms,
+    /* A lamp that never reports its state can only be told. */
+    enough: h.states[id]?.state == "unknown",
     met: (n) => {
       const e = n.states[id];
       return isOn(e) == on && !!e && e.state != "unavailable" && (!dim || Math.abs(level(e) - goal) <= 2);

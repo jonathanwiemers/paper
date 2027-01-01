@@ -5,7 +5,8 @@ import { card, needs, PaperCard } from "../ha/card";
 import { html, raw, text } from "../ha/html";
 import { isOn, setLamp } from "../ha/light";
 import { openPane, type Pane } from "../ha/pane";
-import { GONE } from "../ha/types";
+import { GONE, type Hass } from "../ha/types";
+import { wishes } from "../ha/wish";
 
 interface Config {
   /** A script, scene, automation or button. */
@@ -20,7 +21,9 @@ interface Config {
 }
 class Scene extends PaperCard<Config> {
   #pane?: Pane;
-  #done: "done" | "failed" | "" = "";
+  #done = false;
+  /** Where the finger was, until the start is confirmed. */
+  #from?: { x: number; y: number };
   #timer?: ReturnType<typeof setTimeout>;
 
   static getStubConfig(h: { states: object }) {
@@ -40,7 +43,7 @@ class Scene extends PaperCard<Config> {
       if (!this.hass) return;
       const { choices, confirm } = this.config;
       if (choices?.length || confirm) this.#ask();
-      else void this.#run();
+      else this.#run();
     };
   }
   #ask() {
@@ -71,7 +74,7 @@ class Scene extends PaperCard<Config> {
           this.say("start"),
           () => {
             this.#pane?.close();
-            void this.#run();
+            this.#run();
           },
         ],
         [this.say("cancel"), null],
@@ -79,31 +82,38 @@ class Scene extends PaperCard<Config> {
     });
     this.update();
   }
-  async #run() {
+  #run() {
+    const h = this.hass;
+    if (!h) return;
     const id = this.config.entity;
     const domain = id.split(".")[0]!;
     const r = this.$("button").getBoundingClientRect();
     const t = last();
     const here = t.x >= r.left && t.x <= r.right && t.y >= r.top && t.y <= r.bottom;
-    fire(this, "paper-wave", here ? { x: t.x, y: t.y } : { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    this.#from = here ? { x: t.x, y: t.y } : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     nod(this.$(".ic"));
     const service =
       domain == "button" || domain == "input_button" ? "press" : domain == "automation" ? "trigger" : "turn_on";
-    this.#show("done");
-    try {
-      await this.hass!.callService(domain, service, {}, { entity_id: id });
-    } catch {
-      this.#show("failed");
-    }
+    /* An automation answers only when it is through, but shows at once that it was triggered. */
+    const sign = (n: Hass) => `${n.states[id]?.state}|${n.states[id]?.attributes.last_triggered}`;
+    const was = sign(h);
+    void wishes.ask(id, {
+      goal: "start",
+      enough: true,
+      met: (n) => sign(n) != was,
+      act: () => h.callService(domain, service, {}, { entity_id: id }),
+    });
   }
-  #show(what: "done" | "failed") {
-    this.#done = what;
+  /** Home Assistant has taken it. Only now the wave runs and the key says so. */
+  #started() {
+    fire(this, "paper-wave", this.#from);
+    this.#from = undefined;
+    this.#done = true;
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => {
-      this.#done = "";
+      this.#done = false;
       this.refresh();
     }, 5000);
-    this.refresh();
   }
   protected stop() {
     this.#pane?.close();
@@ -112,16 +122,19 @@ class Scene extends PaperCard<Config> {
     const c = this.config;
     const e = this.state(c.entity);
     const gone = !!this.hass && (!e || e.state == "unavailable");
+    const wish = wishes.get(c.entity);
+    if (this.#from && !wish) this.#started();
+    if (wish?.phase == "failed") this.#from = undefined;
     const runs = c.entity.startsWith("script.") && isOn(e);
     const b = this.$<HTMLButtonElement>("button");
     b.disabled = gone;
-    b.toggleAttribute("data-on", this.#done == "done" || runs);
+    b.toggleAttribute("data-on", this.#done || runs);
     text(
       this.$("button span"),
       gone
         ? `${this.name(c.entity, c.name)}: ${this.say(e ? "gone" : "missing")}`
-        : this.#done == "failed"
-          ? this.say("silent")
+        : wish
+          ? this.say(wish.phase == "failed" ? "silent" : "sent")
           : this.#done
             ? (c.done ?? this.say("goodbye"))
             : runs

@@ -4,7 +4,7 @@ import { card, needs, PaperCard } from "../ha/card";
 import { html, raw, text } from "../ha/html";
 import { isOn, setLamp } from "../ha/light";
 import { openPane, type Pane } from "../ha/pane";
-import { GONE } from "../ha/types";
+import { away } from "../ha/types";
 import { wishes } from "../ha/wish";
 
 interface Item {
@@ -68,7 +68,7 @@ class Switches extends PaperCard<Config> {
         body.onclick = (ev) => {
           const row = (ev.target as Element).closest(".tab")?.parentElement;
           const e = this.state(row?.dataset.id);
-          if (!row || !e || !this.hass || GONE.has(e.state)) return;
+          if (!row || !e || !this.hass || away(e)) return;
           nod(row.querySelector(".ic"));
           const wish = wishes.get(e.entity_id);
           void setLamp(this.hass, e.entity_id, wish && wish.phase != "failed" ? !wish.goal : !isOn(e));
@@ -97,7 +97,7 @@ class Switches extends PaperCard<Config> {
     for (const row of this.#pane.body.querySelectorAll<HTMLElement>(".item")) {
       const e = this.state(row.dataset.id);
       const wish = wishes.get(row.dataset.id!);
-      const gone = !e || GONE.has(e.state);
+      const gone = away(e);
       row.toggleAttribute("data-on", isOn(e));
       const tab = row.querySelector<HTMLButtonElement>(".tab")!;
       tab.setAttribute("aria-checked", String(isOn(e)));
@@ -110,7 +110,7 @@ class Switches extends PaperCard<Config> {
             ? this.say(e ? "gone" : "missing")
             : wish
               ? this.say("sent")
-              : this.say(isOn(e) ? "on" : "off"),
+              : this.say(e!.state == "unknown" ? "unknown" : isOn(e) ? "on" : "off"),
       );
     }
   }

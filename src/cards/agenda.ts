@@ -67,9 +67,14 @@ class Agenda extends PaperCard<Config> {
     clearInterval(this.#timer);
     this.#size.disconnect();
   }
+  protected again(fresh: boolean) {
+    if (fresh) this.#events = undefined;
+    void this.#load();
+  }
   async #load() {
     const h = this.hass;
     if (!h?.connected) return;
+    const config = this.config;
     const now = new Date();
     const from = encodeURIComponent(midnight(now).toISOString());
     const to = encodeURIComponent(midnight(now, this.config.days ?? 14).toISOString());
@@ -91,6 +96,7 @@ class Agenda extends PaperCard<Config> {
         }
       }),
     );
+    if (config !== this.config) return;
     this.#silent = silent;
     this.#events = lists.flat();
     this.refresh();

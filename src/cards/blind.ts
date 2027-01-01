@@ -1,4 +1,4 @@
-import { blindView, type BlindState, type BlindView } from "../kit/blind";
+import { blindView, movingText, type BlindState, type BlindView } from "../kit/blind";
 import { icon } from "../kit/icons";
 import { glide } from "../kit/motion";
 import { lp } from "../kit/num";
@@ -135,6 +135,13 @@ class Blind extends PaperCard<Config> {
           this.#aim.delete(e);
           if (this.hass) moveBlinds(this.hass, [e], +(ev.target as HTMLInputElement).value, this.#ms);
         });
+        /* Some browsers send no change when the finger returns to where it began. */
+        const release = (ev: Event) => {
+          const e = id(ev);
+          if (e && this.#aim.has(e)) setTimeout(() => this.#aim.delete(e) && this.#rows(), 80);
+        };
+        body.addEventListener("pointerup", release);
+        body.addEventListener("pointercancel", release);
       },
       keys: [[this.say("close"), null]],
     });
@@ -160,7 +167,7 @@ class Blind extends PaperCard<Config> {
       input.style.setProperty("--p", shown + "%");
       for (const k of row.querySelectorAll<HTMLButtonElement>(".key")) {
         const up = k.dataset.go == "100";
-        const runs = b.moves && !b.fail && (b.way ? b.way > 0 : b.goal > b.pos) == up;
+        const runs = b.moves && b.stops && !b.fail && (b.way ? b.way > 0 : b.goal > b.pos) == up;
         const w = runs ? "stop" : up ? "up" : "down";
         k.disabled = b.gone;
         k.dataset.w = w;
@@ -174,7 +181,8 @@ class Blind extends PaperCard<Config> {
     if (b.gone) return this.say("gone");
     if (b.fail) return this.say("silent");
     if (b.sent) return this.say("sent");
-    if (b.moves) return this.say((b.way || b.goal - b.pos) > 0 ? "opening" : "closing", { n });
+    if (b.moves) return movingText(this.say, (b.way || b.goal - b.pos) > 0, n, !b.exact);
+    if (b.unsure) return this.say("unknownPos");
     return n == 0 ? this.say("closed") : n == 100 ? this.say("open") : this.say("partly", { n });
   }
   protected update() {
@@ -187,7 +195,8 @@ class Blind extends PaperCard<Config> {
     const known = list.filter((b) => !b.gone);
     const s: BlindState = sumUp(list);
     if (!known.length) s.say = this.say("gone");
-    else if (all.length > 1) s.say = this.say("ofOpen", { a: known.filter((b) => b.pos > 0).length, b: all.length });
+    else if (all.length > 1 && !s.unsure)
+      s.say = this.say("ofOpen", { a: known.filter((b) => b.pos > 0 && !b.unsure).length, b: all.length });
     this.$(".blind").inert = !known.length;
     this.#view!.draw(s);
     this.#rows();
