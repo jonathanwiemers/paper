@@ -7,7 +7,7 @@ declare const start: () => void;
 const open = async (page: Page, query = "") => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("board.html?t=12" + query);
+  await page.goto("board.html?tiles&t=12" + query);
   await expect(page.locator("paper-blind-card .win")).toBeVisible();
   return errors;
 };
@@ -234,7 +234,7 @@ test("the page shows every card once", async ({ page }) => {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("");
-    await expect(page.locator("main section")).toHaveCount(13);
+    await expect(page.locator("main section")).toHaveCount(18);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
   for (const mode of ["Loading", "Alarm", "Offline", "Everyday"]) await page.getByRole("tab", { name: mode }).click();
