@@ -1,8 +1,9 @@
 import { nod } from "../kit/motion";
 import { beam, head, ic, sub } from "../kit/lines";
+import { tab, turn } from "../kit/tab";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, text, type Raw } from "../ha/html";
-import { canDim, isOn, level, setLamp } from "../ha/light";
+import { canDim, isOn, level, setLamp, switched, switching } from "../ha/light";
 import { slide } from "../ha/slide";
 import { away } from "../ha/types";
 import { wishes } from "../ha/wish";
@@ -77,16 +78,12 @@ class Lamps extends PaperCard<Config> {
             g.name
               ? sub(
                   g.name,
-                  g.all && g.items.some((x) => this.free(x.entity))
-                    ? html`<button
-                        type="button"
-                        class="toggle right"
-                        role="switch"
-                        data-group="${i}"
-                        aria-label="${this.say("allOf", { n: g.name })}"
-                      >
-                        <i></i>
-                      </button>`
+                  g.all && g.items.some((x) => this.hass?.shield?.(x.entity) !== true)
+                    ? html`<span class="v right">&nbsp;</span>${tab(
+                        "window",
+                        this.say("allOf", { n: g.name }),
+                        html`data-group="${i}"`,
+                      )}`
                     : "",
                 )
               : ""
@@ -142,7 +139,7 @@ class Lamps extends PaperCard<Config> {
     const { group, lamp } = b.dataset;
     if (group) {
       const ids = this.#ready(this.#groups[+group]!.items);
-      const on = !ids.some((id) => this.#on(id));
+      const on = !switched(h, ids).wanted;
       for (const id of ids) if (this.#on(id) != on) void setLamp(h, id, on);
     }
     if (lamp && this.free(lamp) && !away(this.state(lamp))) {
@@ -188,8 +185,10 @@ class Lamps extends PaperCard<Config> {
     }
     for (const b of this.box.querySelectorAll<HTMLButtonElement>("[data-group]")) {
       const ids = this.#ready(this.#groups[+b.dataset.group!]!.items);
-      b.disabled = wait || !ids.length;
-      b.setAttribute("aria-checked", String(ids.some((id) => isOn(this.state(id)))));
+      const now = switched(this.hass, ids);
+      const word = switching(now);
+      turn(b, { ...now, gone: !wait && !ids.length, locked: wait });
+      text(b.previousElementSibling!, word ? this.say(word) : "\u00a0");
     }
     const n = this.#items.filter((i) => isOn(this.state(i.entity))).length;
     text(this.$(".count"), n ? this.say("onCount", { n }) : "\u00a0");

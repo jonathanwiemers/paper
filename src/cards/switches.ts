@@ -1,11 +1,11 @@
 import { icon } from "../kit/icons";
 import { nod } from "../kit/motion";
+import { tab, turn } from "../kit/tab";
 import { card, needs, PaperCard } from "../ha/card";
 import { html, raw, text } from "../ha/html";
-import { isOn, setLamp } from "../ha/light";
+import { isOn, setLamp, switched, switching } from "../ha/light";
 import { openPane, type Pane } from "../ha/pane";
 import { away } from "../ha/types";
-import { wishes } from "../ha/wish";
 
 interface Item {
   entity: string;
@@ -61,7 +61,7 @@ class Switches extends PaperCard<Config> {
             const n = this.name(i.entity, i.name);
             return html`<div class="item" data-id="${i.entity}">
               ${raw(icon(i.icon ?? (i.entity.startsWith("light.") ? "bulb" : "plug")))}<b class="n">${n}</b
-              ><span class="v"></span><button type="button" class="tab" role="switch" aria-label="${n}"><i></i></button>
+              ><span class="v"></span>${tab("press", n)}
             </div>`.s;
           })
           .join("");
@@ -70,8 +70,7 @@ class Switches extends PaperCard<Config> {
           const e = this.state(row?.dataset.id);
           if (!row || !e || !this.hass || away(e) || !this.free(e.entity_id)) return;
           nod(row.querySelector(".ic"));
-          const wish = wishes.get(e.entity_id);
-          void setLamp(this.hass, e.entity_id, wish && wish.phase != "failed" ? !wish.goal : !isOn(e));
+          void setLamp(this.hass, e.entity_id, !switched(this.hass, [e.entity_id]).wanted);
         };
       },
       keys: [
@@ -96,22 +95,21 @@ class Switches extends PaperCard<Config> {
     if (!this.#pane?.open) return;
     for (const row of this.#pane.body.querySelectorAll<HTMLElement>(".item")) {
       const e = this.state(row.dataset.id);
-      const wish = wishes.get(row.dataset.id!);
       const gone = away(e);
-      row.toggleAttribute("data-on", isOn(e));
-      const tab = row.querySelector<HTMLButtonElement>(".tab")!;
-      tab.setAttribute("aria-checked", String(isOn(e)));
-      tab.disabled = gone;
-      tab.hidden = !this.free(row.dataset.id!);
+      const now = switched(this.hass, [row.dataset.id!]);
+      row.toggleAttribute("data-on", now.on);
+      const b = row.querySelector<HTMLButtonElement>(".tab")!;
+      turn(b, { ...now, gone });
+      b.hidden = !this.free(row.dataset.id!);
       text(
         row.querySelector(".v")!,
-        wish?.phase == "failed"
-          ? this.say("silent")
-          : gone
-            ? this.say(e ? "gone" : "missing")
-            : wish
-              ? this.say("sent")
-              : this.say(e!.state == "unknown" ? "unknown" : isOn(e) ? "on" : "off"),
+        this.say(
+          gone
+            ? e
+              ? "gone"
+              : "missing"
+            : (switching(now) ?? (e!.state == "unknown" ? "unknown" : now.on ? "on" : "off")),
+        ),
       );
     }
   }

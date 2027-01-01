@@ -57,6 +57,11 @@
     transform: translateX(calc(var(--dir) * 72%));
   }
 }
+[aria-busy="true"] .tab {
+  background: var(--deep);
+  box-shadow: var(--sunk);
+}
+[aria-busy="true"] .tab::before,
 [aria-busy="true"] .tab i {
   opacity: 0;
 }
@@ -164,6 +169,7 @@
 [data-off] .g::after {
   opacity: 0.25;
 }
+[data-off] .lk[data-on],
 [data-off] .lamp[data-on] {
   background: var(--grain), linear-gradient(var(--ang), var(--dull), var(--dull2));
 }
@@ -173,6 +179,16 @@
 [data-off] .lamp input {
   --fill: rgb(255 255 255/0.6);
   --fill2: rgb(255 255 255/0.6);
+}
+[data-off] .tab:not(.gone) {
+  background: var(--grain), var(--deep);
+  box-shadow: 0 0 0 0.5px rgb(var(--shc) / calc(var(--sha) * 0.9));
+}
+[data-off] .tab::before {
+  display: none;
+}
+[data-off] .tab .light::before {
+  background: linear-gradient(var(--ang), var(--dull), var(--dull2));
 }
 [data-off] input::-webkit-slider-thumb {
   box-shadow: none;

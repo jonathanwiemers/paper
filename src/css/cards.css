@@ -493,6 +493,9 @@ button:disabled {
   grid-template-columns: 1fr 1fr;
   column-gap: var(--room);
   min-height: 0;
+  /* It scrolls, so it cuts off what lies outside. The space around it belongs to the glow of the switches. */
+  margin: calc(var(--sheet) * -1);
+  padding: var(--sheet);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -509,9 +512,6 @@ button:disabled {
 }
 .item[data-on] .ic .l {
   fill: var(--lit2);
-}
-.item .tab:disabled {
-  opacity: 0.45;
 }
 .body h3 {
   grid-column: 1/-1;
