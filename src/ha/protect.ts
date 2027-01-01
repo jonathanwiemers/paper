@@ -1,5 +1,5 @@
 /* Plugs that must not be switched from here. Labels of Home Assistant say which ones. */
-import type { Hass } from "./types";
+import { free, type Hass } from "./types";
 
 type Ids = string | string[] | undefined;
 type Target = Partial<Record<"entity_id" | "device_id" | "area_id" | "floor_id" | "label_id", Ids>>;
@@ -9,7 +9,7 @@ const list = (v: Ids): string[] =>
     .flatMap((x) => String(x).split(","))
     .map((x) => x.trim().toLowerCase());
 /** Entities named anywhere in a text. Home Assistant does not care about upper case. */
-export const ENTITY = /[a-z_]+\.[a-z0-9_]+/gi;
+const ENTITY = /[a-z_]+\.[a-z0-9_]+/gi;
 
 /** True when an entity has one of the labels, by itself, through its device or area, or as a member of a group. */
 export function isProtected(h: Hass, labels: string[], id: string, seen: string[] = []): boolean | undefined {
@@ -94,4 +94,20 @@ export function protect(h: Hass | undefined, labels: string[] | undefined) {
   const safe: Hass = { ...h, shield, callService, callWS };
   done.set(key, safe);
   return safe;
+}
+
+/** Home Assistant itself answers these with a dialog or an action, and knows nothing of protection. */
+export function guard(box: HTMLElement, home: () => Hass | undefined) {
+  const block = (e: Event) => {
+    const h = home();
+    if (!h?.shield) return;
+    const words = JSON.stringify((e as CustomEvent).detail ?? "").match(ENTITY) ?? [];
+    if (words.some((id) => h.states[id] && !free(h, id))) e.stopImmediatePropagation();
+  };
+  for (const t of ["hass-action", "hass-more-info"]) box.addEventListener(t, block);
+}
+/** A list that is not understood must never mean that nothing is protected. */
+export function checkLabels(labels: unknown, card: string) {
+  if (labels != null && !(Array.isArray(labels) && labels.every((l) => l && typeof l == "string")))
+    throw new Error(`protect in ${card} must be a list of label ids`);
 }

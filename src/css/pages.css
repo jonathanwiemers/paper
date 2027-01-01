@@ -1,0 +1,158 @@
+/* Book: the numbers of now on the sky, and pages beside them. As a kiosk it lies over the bars of Home Assistant, like the board. */
+:host([data-full]) .book {
+  padding-top: calc(var(--top) - var(--sheet));
+  padding-bottom: calc(var(--bottom) - var(--sheet));
+}
+.book {
+  --unit: calc(var(--line) * 3 - var(--pair));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform-origin: 0 0;
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background:
+    var(--grain), radial-gradient(90% 110% at var(--sunx) var(--suny), rgb(var(--halo)), transparent),
+    linear-gradient(var(--ang), var(--sk1), var(--sk2) 48%, var(--sk3));
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sheet) 0 var(--sheet) var(--sheet);
+}
+.huge {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  height: calc(var(--line) * 3);
+  margin-inline-start: calc(var(--hair) * -1);
+  font-size: var(--f84);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.huge small {
+  align-self: flex-end;
+  margin-bottom: var(--room);
+  font-size: var(--f28);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--soft);
+}
+.rail .line .date {
+  font-size: var(--f20);
+  font-weight: 600;
+}
+.sentence {
+  min-height: calc(var(--line) * 2);
+  margin: 0;
+  padding-top: var(--near);
+  font-size: var(--f15);
+  line-height: 1.4;
+  color: var(--soft);
+}
+.tabs {
+  --h: 1.4;
+  display: flex;
+  flex-direction: column;
+  padding: var(--gapless);
+  border-radius: var(--leaf);
+}
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: var(--pair);
+  height: var(--line);
+  padding: 0 var(--edge);
+  border-radius: var(--round);
+  font-size: var(--f15);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: scale var(--bounce) var(--spring);
+}
+.tabs button:active {
+  scale: 0.97;
+}
+.tabs .ic {
+  width: var(--sheet);
+  height: var(--sheet);
+  color: var(--soft);
+}
+.tabs em {
+  margin-inline-start: auto;
+  font-size: var(--f13);
+  font-style: normal;
+  color: var(--soft);
+}
+.tabs [aria-selected="true"] {
+  font-weight: 600;
+  background: var(--deep);
+  box-shadow: inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 3px rgb(var(--shc) / calc(var(--sha) * 1.8));
+}
+.tabs [aria-selected="true"] .ic {
+  color: var(--ink);
+}
+.leaves {
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.leafpage {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: var(--unit);
+  align-content: start;
+  gap: var(--pair);
+  padding: var(--sheet);
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scrollbar-width: none;
+}
+.leafpage > * {
+  grid-column: span var(--cols, 3);
+  grid-row: span var(--rows, 2);
+}
+/* A phone: the numbers on top, two columns, and every card as high as it needs. */
+.book[data-narrow] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.book[data-narrow] .rail {
+  padding: var(--pair) var(--pair) 0;
+}
+.book[data-narrow] .huge {
+  height: calc(var(--line) * 1.5);
+  font-size: var(--f56);
+}
+.book[data-narrow] .huge small {
+  margin-bottom: var(--pair);
+}
+.book[data-narrow] .sentence,
+.book[data-narrow] .tabs :is(.ic, em) {
+  display: none;
+}
+.book[data-narrow] .tabs {
+  flex-direction: row;
+}
+.book[data-narrow] .tabs button {
+  flex: 1;
+  justify-content: center;
+  padding: 0;
+  font-size: var(--f13);
+}
+.book[data-narrow] .leafpage {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  padding: var(--pair);
+}
+.book[data-narrow] .leafpage > * {
+  grid-column: span min(2, var(--cols, 2));
+  grid-row: auto;
+}

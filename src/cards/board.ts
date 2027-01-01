@@ -1,8 +1,8 @@
 import { sheetsIn, wave } from "../kit/motion";
 import { sheets } from "../ha/style";
-import { ENTITY, protect } from "../ha/protect";
+import { checkLabels, guard, protect } from "../ha/protect";
 import { follow } from "../ha/sun";
-import { free, type CardConfig, type Hass } from "../ha/types";
+import type { CardConfig, Hass } from "../ha/types";
 
 interface Row {
   row: CardConfig[];
@@ -55,7 +55,7 @@ class Board extends HTMLElement {
     root.adoptedStyleSheets = sheets;
     this.#box.className = "board";
     root.append(this.#box);
-    for (const t of ["hass-action", "hass-more-info"]) this.#box.addEventListener(t, this.#block);
+    guard(this.#box, () => this.#safe);
     this.addEventListener("paper-wave", (e) => {
       const from = (e as CustomEvent<{ x: number; y: number }>).detail;
       if (this.#config?.wave === false) return;
@@ -70,19 +70,10 @@ class Board extends HTMLElement {
       );
     });
   }
-  /** Home Assistant itself answers these with a dialog or an action, and knows nothing of protection. */
-  #block = (e: Event) => {
-    const h = this.#safe;
-    if (!h?.shield) return;
-    const words = JSON.stringify((e as CustomEvent).detail ?? "").match(ENTITY) ?? [];
-    if (words.some((id) => h.states[id] && !free(h, id))) e.stopImmediatePropagation();
-  };
   setConfig(c: Config) {
     if (!Array.isArray(c.columns) || !c.columns.every((k) => Array.isArray(k?.cards)))
       throw new Error("paper-board-card needs columns, each with cards");
-    /* A list that is not understood must never mean that nothing is protected. */
-    if (c.protect != null && !(Array.isArray(c.protect) && c.protect.every((l) => l && typeof l == "string")))
-      throw new Error("protect in paper-board-card must be a list of label ids");
+    checkLabels(c.protect, "paper-board-card");
     this.#config = c;
     void this.#build();
   }

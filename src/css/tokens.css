@@ -87,6 +87,10 @@
   --hill: #8c9aa3;
   --part: #fbfbf9;
   --alert: #a81f26;
+  /* Energy: the same three colours in every graph. They can be told apart by everybody, by day and at night. */
+  --c-sun: #e0861a;
+  --c-store: #0a9a80;
+  --c-grid: #4a62d0;
   /* Stock: does not change with the light. */
   --lit: #fff0c4;
   --warm: #fff1c9;
@@ -101,6 +105,7 @@
   --grid: #86a6f7;
   --grid2: #4a62d0;
   --store: #3f9f8f;
+  --ember: #d9772b;
   --gutter: var(--group);
   /* Crease: a fold seen from above. One line of shade, one of light, both gone before the edge. */
   --crease:

@@ -21,6 +21,8 @@ export interface Hass {
   entities?: Record<string, Place | undefined>;
   devices?: Record<string, { area_id?: string | null; labels?: string[] } | undefined>;
   areas?: Record<string, { area_id: string; name: string; floor_id?: string | null; labels?: string[] } | undefined>;
+  /** The state in the language of the person. */
+  formatEntityState?(e: Entity): string;
   /** Set by protect(): true when an entity must not be switched, undefined while nobody knows. */
   shield?(id: string): boolean | undefined;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;

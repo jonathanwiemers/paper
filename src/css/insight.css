@@ -1,0 +1,521 @@
+/* Insight: one sheet, as many lines high as its size says. Three lines and their gap are one row of a page. */
+:host([data-lines]) {
+  --unit: calc(var(--line) * 3 - var(--pair));
+  --tall: calc(var(--unit) * var(--rows) + var(--pair) * (var(--rows) - 1));
+}
+:host([style*="--rows"]) > .box.lines {
+  min-height: var(--tall);
+}
+/* The graph takes what the lines leave over. */
+.box.lines > :is(.plot, .wire, .dialbox, .bat) {
+  flex: 1;
+}
+:host([data-rest]) * {
+  animation-play-state: paused !important;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sheet);
+}
+.key4 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--near);
+  font-size: var(--f13);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.key4 b {
+  font-size: var(--f15);
+  font-weight: 600;
+  color: var(--ink);
+}
+.dash {
+  flex: none;
+  width: var(--pair);
+  height: var(--hair);
+  border-radius: var(--round);
+  background: var(--m);
+}
+.line .num {
+  min-width: 5em;
+  font-size: var(--f15);
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.line > .v.right + .num {
+  margin-inline-start: 0;
+}
+.line > .fig,
+.sum .fig {
+  font-size: var(--f28);
+  white-space: nowrap;
+}
+.sum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--near);
+}
+.line.sums {
+  gap: var(--sheet);
+}
+@container (width < 420px) {
+  .line.sums {
+    gap: var(--near);
+  }
+  .sum .fig {
+    font-size: var(--f20);
+  }
+}
+
+/* Waiting, and nothing to wait for */
+[aria-busy="true"] :is(.node, .knob2, .sunny) {
+  visibility: hidden;
+}
+.box[data-none] > :not(.head1, .nothing),
+.box:not([data-none]) > .nothing {
+  display: none;
+}
+.box[data-none] > .nothing {
+  flex: 1;
+  display: grid;
+  place-content: center;
+}
+
+/* Graphs */
+.lines .plot {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  margin-bottom: var(--near);
+}
+.lines .plot > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:is(.plot, .wire, .dialbox) text {
+  font-size: var(--f13);
+  fill: var(--ink);
+}
+:is(.plot, .wire, .dialbox) .ax {
+  fill: var(--soft);
+}
+.plot .hl {
+  stroke: var(--soft);
+  stroke-width: var(--fine);
+  opacity: 0.22;
+}
+.plot .cr {
+  fill: none;
+  stroke: #fff;
+  stroke-width: var(--draw);
+  stroke-opacity: 0.6;
+}
+:is(.plot, .wire) .st {
+  font-weight: 600;
+}
+.plot .on {
+  font-weight: 600;
+  fill: var(--onlit);
+}
+.plot .on.w {
+  fill: #fff;
+}
+.plot .veil > path[fill] {
+  opacity: 0.9;
+}
+.plot .rim {
+  fill: rgb(255 255 255 / var(--rim));
+  transform: translate(calc(var(--sx) * 1px), calc(var(--sy) * 1px));
+}
+.plot .lid {
+  fill: none;
+  stroke: rgb(var(--shc) / calc(var(--sha) * 2));
+  stroke-width: var(--draw);
+}
+.plot .was,
+.plot .ground,
+.plot .trend,
+.plot .thread,
+.plot .real,
+.plot .plan,
+.plot .dots2,
+.plot .limit,
+.ray,
+.tipp {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plot .was,
+.plot .trend {
+  stroke: var(--ink);
+  stroke-width: var(--mark);
+  opacity: 0.55;
+}
+.plot .ground {
+  stroke: var(--ink);
+  stroke-width: var(--draw);
+}
+.plot .thread {
+  stroke-width: var(--mark);
+}
+.plot .real {
+  stroke: var(--c-grid);
+  stroke-width: calc(var(--mark) * 1.5);
+}
+.plot .plan {
+  stroke: var(--soft);
+  stroke-width: var(--mark);
+  opacity: 0.55;
+}
+.plot .dots2 {
+  stroke: var(--c-grid);
+  stroke-width: var(--mark);
+  stroke-dasharray: 2 6;
+}
+.plot .limit {
+  stroke: var(--soft);
+  stroke-width: var(--draw);
+  stroke-dasharray: 6 4;
+}
+.plot .dot2 {
+  fill: var(--c-grid);
+  stroke: var(--paper);
+  stroke-width: var(--mark);
+}
+.plot .ring2 {
+  fill: var(--paper);
+  stroke: var(--c-grid);
+  stroke-width: var(--mark);
+}
+
+/* Roofs: a house of folded paper, and the sun in its groove */
+.roofs .shadow {
+  fill: rgb(var(--shc) / calc(var(--sha) * 1.3));
+  transform: translate(calc(var(--sx) * 7px), calc(var(--sy) * 5px));
+}
+.roofs :is(.wall, .tiles) {
+  fill: var(--paper);
+}
+.roofs .wall.turned {
+  fill: var(--paperlo);
+}
+.roofs .shine {
+  opacity: 0.22;
+}
+.roofs .glow {
+  transition: opacity var(--turn);
+}
+.roofs .seams {
+  fill: none;
+  stroke: rgb(var(--shc) / calc(var(--sha) * 1.1));
+  stroke-width: var(--fine);
+}
+.roofs .edge {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.6;
+  stroke-width: var(--draw);
+  stroke-linejoin: round;
+}
+.sunny {
+  --h: 1.4;
+  position: absolute;
+  width: var(--icon);
+  height: var(--icon);
+  margin: calc(var(--icon) / -2);
+  border-radius: var(--round);
+  pointer-events: none;
+  background: radial-gradient(130% 160% at 40% 80%, #fff 0, var(--warm) 30%, var(--warm2) 70%, var(--lit2) 130%);
+}
+
+/* Flow: grooves in the sheet, light in the grooves */
+.wire {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wire .nm {
+  font-size: var(--f15);
+  font-weight: 500;
+}
+.wire .vl {
+  font-size: var(--f20);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.cut1,
+.cut2 {
+  fill: none;
+  stroke-width: var(--pair);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cut1 {
+  stroke: var(--deep);
+}
+.cut2 {
+  stroke: rgb(255 255 255 / var(--rim));
+  transform: translate(calc(var(--sx) * 1px), calc(var(--sy) * 1px));
+}
+.tipp {
+  stroke-width: calc(var(--mark) * 1.5);
+}
+.bead {
+  stroke: #fff;
+  stroke-opacity: 0.5;
+  stroke-dasharray: 7 43;
+  animation: bead linear infinite;
+}
+@keyframes bead {
+  from {
+    stroke-dashoffset: 50;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: var(--round);
+  color: var(--soft);
+  transition:
+    scale var(--bounce) var(--spring),
+    color var(--turn);
+}
+button.node:active {
+  scale: 0.92;
+}
+.node::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--turn);
+  background: radial-gradient(
+    circle at 50% 60%,
+    color-mix(in srgb, var(--m) 45%, transparent),
+    color-mix(in srgb, var(--m) 12%, transparent) 72%
+  );
+}
+.node[data-on] {
+  color: var(--ink);
+}
+.node[data-on]::before {
+  opacity: 1;
+}
+.node .ic {
+  position: relative;
+}
+.node.home {
+  --h: 1.4;
+  color: var(--ink);
+}
+
+/* Clock: a ring cut into the sheet, and a glass bead to turn it */
+.dialbox {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  margin-bottom: var(--near);
+}
+.dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dial .lip {
+  fill: none;
+  stroke: rgb(var(--shc) / calc(var(--sha) * 1.2));
+  stroke-width: var(--draw);
+}
+.dial .lip.in {
+  stroke: rgb(255 255 255 / var(--rim));
+}
+.dial .hand {
+  stroke: var(--ink);
+  stroke-width: var(--mark);
+  stroke-linecap: round;
+}
+/* Only the ring takes the finger. Its corners and its middle still scroll the page. */
+.touch {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: var(--round);
+}
+.ringbox {
+  cursor: grab;
+  touch-action: none;
+}
+.core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pair);
+  text-align: center;
+  white-space: nowrap;
+}
+.core .fig {
+  font-size: var(--f28);
+}
+.core .v {
+  font-size: var(--f13);
+}
+.knob2 {
+  --h: 1.4;
+  position: absolute;
+  width: var(--bead);
+  height: var(--bead);
+  margin: calc(var(--bead) / -2);
+  border-radius: var(--round);
+  pointer-events: none;
+}
+
+/* Strip: a slot with coloured paper in it */
+.strip {
+  flex: 1;
+  display: flex;
+  gap: var(--gapless);
+  height: var(--sheet);
+  padding: var(--hair);
+  overflow: hidden;
+  border-radius: var(--round);
+}
+.strip i {
+  min-width: var(--hair);
+  border-radius: var(--hair);
+  background: var(--m);
+}
+.strip i:first-child {
+  border-start-start-radius: var(--round);
+  border-end-start-radius: var(--round);
+}
+.strip i:last-child {
+  border-start-end-radius: var(--round);
+  border-end-end-radius: var(--round);
+}
+.cols2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--room);
+}
+
+/* Battery: a window in the sheet, filled with colour */
+.line.batfig .fig {
+  font-size: var(--f38);
+}
+.bat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  margin-bottom: var(--near);
+}
+.cap {
+  flex: none;
+  width: var(--group);
+  height: var(--pair);
+  border-radius: var(--pane) var(--pane) 0 0;
+}
+.cell {
+  flex: 1;
+  position: relative;
+  width: 62%;
+  overflow: hidden;
+  border-radius: var(--leaf);
+}
+.cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset calc(var(--sx) * 3px) calc(var(--sy) * 3px) 6px rgb(var(--shc) / calc(var(--sha) * 2));
+}
+.liq {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--v, 0) * 1%);
+  background: linear-gradient(0deg, var(--c-store), color-mix(in srgb, var(--c-store), #fff 26%));
+  transition: height var(--pour) var(--ease);
+}
+.liq svg {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 200%;
+  height: var(--near);
+  fill: color-mix(in srgb, var(--c-store), #fff 26%);
+  animation: swell 9s linear infinite;
+}
+@keyframes swell {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* One small number */
+.small .line {
+  gap: var(--near);
+}
+.small .n {
+  font-size: var(--f13);
+  color: var(--soft);
+}
+.small .drawing {
+  flex: none;
+}
+.tiny {
+  display: block;
+  width: var(--key);
+  height: var(--key);
+  overflow: visible;
+}
+.tiny.wide {
+  width: calc(var(--small) * 2);
+  height: var(--small);
+}
+.slotv {
+  position: relative;
+  display: block;
+  width: var(--edge);
+  height: var(--key);
+  overflow: hidden;
+  border-radius: var(--round);
+}
+.slotv i {
+  position: absolute;
+  inset: auto var(--gapless) var(--gapless);
+  min-height: var(--hair);
+  max-height: calc(100% - var(--hair));
+  border-radius: var(--round);
+  background: var(--c-store);
+}
+@container (width < 420px) {
+  .cols2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

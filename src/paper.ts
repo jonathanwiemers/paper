@@ -16,3 +16,5 @@ import "./cards/door";
 import "./cards/choice";
 import "./cards/moments";
 import "./cards/board";
+import "./cards/insight";
+import "./cards/pages";
